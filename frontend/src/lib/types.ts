@@ -261,7 +261,7 @@ export type Exercise = {
 }
 
 export type AppDocument = { id: string; type: { id: number; code: string; name: string }; original_name: string; size: number; status: string; remarks: string | null; uploaded_at: string; url: string }
-export type AppPayment = { id: string; purpose: 'application_fee' | 'acceptance_fee'; amount: number; status: string; reference: string | null; paid_on: string | null; remarks: string | null; evidence_id: string | null }
+export type AppPayment = { id: string; purpose: 'application_fee' | 'acceptance_fee'; amount: number; status: string; reference: string | null; paid_on: string | null; remarks: string | null; evidence_id: string | null; invoice_id: string | null }
 export type ScreeningCheck = { check: string; passed: boolean | null; detail: string }
 
 export type ClearanceEntry = { id: number; unit: string; instructions: string | null; status: string; reviewer_unit: string | null; actions: { to: string; remarks: string | null; by: string | null; at: string }[] }

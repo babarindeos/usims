@@ -20,8 +20,18 @@ import { ClearancePage } from './modules/admissions/ClearancePage'
 import { ExerciseDetailPage } from './modules/admissions/ExerciseDetailPage'
 import { ExercisesPage } from './modules/admissions/ExercisesPage'
 import { OffersPage } from './modules/admissions/OffersPage'
-import { PaymentsPage } from './modules/admissions/PaymentsPage'
 import { RegisterPage } from './modules/admissions/RegisterPage'
+import { FeeConfigPage } from './modules/finance/FeeConfigPage'
+import { FeeScheduleDetailPage } from './modules/finance/FeeScheduleDetailPage'
+import { FeeSchedulesPage } from './modules/finance/FeeSchedulesPage'
+import { FinanceDashboardPage } from './modules/finance/FinanceDashboardPage'
+import { InvoiceDetailPage } from './modules/finance/InvoiceDetailPage'
+import { InvoicesPage } from './modules/finance/InvoicesPage'
+import { MyFeesPage, MyInvoicePage, PaymentReturnPage } from './modules/finance/MyFeesPage'
+import { PaymentDetailPage, PaymentsPage, VerificationPage } from './modules/finance/PaymentsPage'
+import { ReceiptPage } from './modules/finance/ReceiptPage'
+import { ReconciliationPage } from './modules/finance/ReconciliationPage'
+import { RefundsPage } from './modules/finance/RefundsPage'
 import { AuditLogPage } from './modules/audit/AuditLogPage'
 import { LoginPage } from './modules/auth/LoginPage'
 import { DashboardPage } from './modules/dashboard/DashboardPage'
@@ -46,10 +56,11 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return user ? <>{children}</> : <Navigate to="/login" replace />
 }
 
-/** Applicant-only accounts land on their applications instead of the staff dashboard. */
+/** Portal accounts land on their own pages instead of the staff dashboard: students on fees, applicants on applications. */
 function Home() {
-  const { applicantOnly } = useAuth()
-  return applicantOnly ? <Navigate to="/applicant" replace /> : <DashboardPage />
+  const { portalOnly, portalRoles } = useAuth()
+  if (!portalOnly) return <DashboardPage />
+  return <Navigate to={portalRoles.includes('student') ? '/fees' : '/applicant'} replace />
 }
 
 export default function App() {
@@ -67,10 +78,25 @@ export default function App() {
         <Route path="admissions/applications/:id" element={<ApplicationReviewPage />} />
         <Route path="admissions/lists" element={<AdmissionListsPage />} />
         <Route path="admissions/lists/:id" element={<AdmissionListDetailPage />} />
-        <Route path="admissions/payments" element={<PaymentsPage />} />
+        <Route path="admissions/payments" element={<Navigate to="/finance/verification" replace />} />
         <Route path="admissions/offers" element={<OffersPage />} />
         <Route path="admissions/clearance" element={<ClearancePage />} />
         <Route path="admissions/config" element={<AdmissionConfigPage />} />
+        <Route path="fees" element={<MyFeesPage />} />
+        <Route path="fees/invoices/:id" element={<MyInvoicePage />} />
+        <Route path="payments/return" element={<PaymentReturnPage />} />
+        <Route path="receipts/:id" element={<ReceiptPage />} />
+        <Route path="finance" element={<FinanceDashboardPage />} />
+        <Route path="finance/schedules" element={<FeeSchedulesPage />} />
+        <Route path="finance/schedules/:id" element={<FeeScheduleDetailPage />} />
+        <Route path="finance/invoices" element={<InvoicesPage />} />
+        <Route path="finance/invoices/:id" element={<InvoiceDetailPage />} />
+        <Route path="finance/payments" element={<PaymentsPage />} />
+        <Route path="finance/payments/:id" element={<PaymentDetailPage />} />
+        <Route path="finance/verification" element={<VerificationPage />} />
+        <Route path="finance/refunds" element={<RefundsPage />} />
+        <Route path="finance/reconciliation" element={<ReconciliationPage />} />
+        <Route path="finance/config" element={<FeeConfigPage />} />
         <Route path="students" element={<StudentsPage />} />
         <Route path="students/:id" element={<StudentDetailPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />

@@ -37,6 +37,7 @@ class InvoiceController extends Controller
             ->when($request->query('purpose'), fn ($q, $p) => $q->where('purpose', $p))
             ->when($request->query('session'), fn ($q, $s) => $q->where('academic_session_id', (int) $s))
             ->when($request->query('schedule'), fn ($q, $s) => $q->whereHas('schedule', fn ($w) => $w->where('uuid', $s)))
+            ->when($request->query('adjustment'), fn ($q, $a) => $q->whereHas('adjustments', fn ($w) => $w->where('uuid', $a)))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('invoice_no', strtoupper($term))
                 ->orWhereHas('student', fn ($s) => $s->where('matric_no', strtoupper($term)))
                 ->orWhereHas('person', fn ($p) => $p->whereRaw("lower(surname || ' ' || first_name) like ?", ['%'.mb_strtolower($term).'%']))));

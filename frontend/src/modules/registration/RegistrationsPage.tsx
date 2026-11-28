@@ -102,8 +102,8 @@ export function RegistrationDetailPage() {
   )
 }
 
-type PolicyForm = { name: string; programme_id: string; level: string; min_units: string; max_units: string; fee_requirement: Policy['fee_requirement']; require_curriculum: boolean; include_outstanding: boolean; active: boolean }
-const blank: PolicyForm = { name: '', programme_id: '', level: '', min_units: '', max_units: '', fee_requirement: 'first_installment', require_curriculum: true, include_outstanding: true, active: true }
+type PolicyForm = { name: string; programme_id: string; level: string; min_units: string; max_units: string; fee_requirement: Policy['fee_requirement']; prerequisite_basis: Policy['prerequisite_basis']; require_curriculum: boolean; include_outstanding: boolean; active: boolean }
+const blank: PolicyForm = { name: '', programme_id: '', level: '', min_units: '', max_units: '', fee_requirement: 'first_installment', prerequisite_basis: 'passed', require_curriculum: true, include_outstanding: true, active: true }
 
 /** Credit limits and the fee condition, per programme and level; the most specific active policy applies. */
 export function RegistrationPoliciesPage() {
@@ -115,7 +115,7 @@ export function RegistrationPoliciesPage() {
   const save = useMutate<Record<string, unknown>>(editing ? 'PATCH' : 'POST', editing ? `/registration-policies/${editing.id}` : '/registration-policies', [['registration-policies']])
   const edit = (p: Policy | null) => {
     setEditing(p)
-    setForm(p ? { name: p.name, programme_id: p.programme?.id ?? '', level: p.level ? String(p.level) : '', min_units: p.min_units?.toString() ?? '', max_units: p.max_units?.toString() ?? '', fee_requirement: p.fee_requirement, require_curriculum: p.require_curriculum, include_outstanding: p.include_outstanding, active: p.active } : blank)
+    setForm(p ? { name: p.name, programme_id: p.programme?.id ?? '', level: p.level ? String(p.level) : '', min_units: p.min_units?.toString() ?? '', max_units: p.max_units?.toString() ?? '', fee_requirement: p.fee_requirement, prerequisite_basis: p.prerequisite_basis ?? 'passed', require_curriculum: p.require_curriculum, include_outstanding: p.include_outstanding, active: p.active } : blank)
   }
   const num = (v: string) => (v === '' ? null : Number(v))
   const submit = () => save.mutate({ ...form, programme_id: form.programme_id || null, level: num(form.level), min_units: num(form.min_units), max_units: num(form.max_units) }, { onSuccess: () => edit(null) })
@@ -147,6 +147,9 @@ export function RegistrationPoliciesPage() {
             <TextField label="Maximum units" type="number" min={1} value={form.max_units} onChange={e => setForm({ ...form, max_units: e.target.value })} hint="Blank uses the curriculum" />
             <SelectField label="Fee condition" value={form.fee_requirement} onChange={e => setForm({ ...form, fee_requirement: e.target.value as Policy['fee_requirement'] })}>
               {Object.entries(FEE_REQUIREMENTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </SelectField>
+            <SelectField label="Prerequisites are met when the course was" value={form.prerequisite_basis} onChange={e => setForm({ ...form, prerequisite_basis: e.target.value as Policy['prerequisite_basis'] })}>
+              <option value="passed">Passed (approved result)</option><option value="registered">Registered in an earlier semester</option>
             </SelectField>
           </div>
           <div className="mt-3 flex flex-wrap gap-4 text-sm">

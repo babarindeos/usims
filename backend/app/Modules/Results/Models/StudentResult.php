@@ -71,6 +71,11 @@ class StudentResult extends Model implements BelongsToOrgUnit
         return $this->belongsTo(Semester::class);
     }
 
+    public function sheet(): BelongsTo
+    {
+        return $this->belongsTo(ResultSheet::class, 'result_sheet_id');
+    }
+
     public function previous(): BelongsTo
     {
         return $this->belongsTo(self::class, 'supersedes_id');

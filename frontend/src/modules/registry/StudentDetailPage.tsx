@@ -16,7 +16,7 @@ export function StudentDetailPage() {
 
   return (
     <>
-      <PageHeader title={s.full_name} description={`${s.matric_no} · ${s.programme.name}`} actions={<><StatusBadge status={s.status} /><Link className="text-sm text-brand" to="/students">All students</Link></>} />
+      <PageHeader title={s.full_name} description={`${s.matric_no} · ${s.programme.name}`} actions={<><StatusBadge status={s.status} /><Link className="text-sm text-brand" to={`/students/${s.id}/academic-record`}>Academic record</Link><Link className="text-sm text-brand" to="/students">All students</Link></>} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card title="Academic record">

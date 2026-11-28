@@ -42,6 +42,9 @@ class AcademicRecordController extends Controller
 
         return response()->json(['data' => $this->header($student) + $summary + [
             'amendments' => $amendments->map(fn ($a) => $this->amendment($a))->values(),
+            // The assessment components each current result was scored on, so an amendment can be entered against them.
+            'components' => StudentResult::with('sheet.scheme.components')->current()->where('student_id', $student->id)->get()
+                ->mapWithKeys(fn ($r) => [$r->uuid => $r->sheet?->scheme?->components->map(fn ($c) => ['code' => $c->code, 'name' => $c->name, 'max' => $c->max_score])->values() ?? []]),
             'history' => StudentResult::with('course')->where('student_id', $student->id)->whereNotNull('superseded_at')->orderByDesc('id')->get()
                 ->map(fn ($r) => ['code' => $r->course->code, 'version' => $r->version, 'total' => $r->total, 'grade' => $r->grade, 'superseded_at' => $r->superseded_at->toIso8601String()])->values(),
         ]]);

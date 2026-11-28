@@ -60,7 +60,7 @@ class AcademicRecord
                 'session' => $first->session->name, 'semester' => $first->semester->name, 'semester_id' => $first->semester_id,
                 'courses' => $rows->map(fn (StudentResult $r) => [
                     'id' => $r->uuid, 'code' => $r->course->code, 'title' => $r->course->title, 'units' => $r->credit_units, 'level' => $r->level,
-                    'total' => $r->total, 'grade' => $r->grade, 'point' => $r->point, 'passed' => $r->passed, 'remark' => $r->remark, 'version' => $r->version,
+                    'scores' => $r->scores, 'total' => $r->total, 'grade' => $r->grade, 'point' => $r->point, 'passed' => $r->passed, 'remark' => $r->remark, 'version' => $r->version,
                     'published' => $r->published_at !== null,
                 ])->values()->all(),
                 'units_attempted' => $units, 'units_earned' => (int) $graded->where('passed', true)->sum('credit_units'),

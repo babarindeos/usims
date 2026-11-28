@@ -204,8 +204,9 @@ drafts until published per semester; `my/exams` shows published papers only.
 `HrService::record` validates an employment event per type, allows one pending event per staff member and starts
 `staff_event`. On approval `apply` stores the previous values in `before`, updates the record through
 `StaffService::update` (which raises `StaffStatusChanged`), and marks the event applied. Exits are handled by
-listeners: Offerings flags the person's assignments, Identity's `RevokeAccessOnStaffExit` ends staff role grants, and
-Moodle suspends the account through the existing outbox.
+listeners: Offerings flags the person's assignments, Identity's `RevokeAccessOnStaffExit` ends staff role grants. Moodle
+teacher roles end when the department ends the flagged assignment (the existing assignment-ended sync); staff Moodle
+accounts are not suspended automatically yet.
 
 ## Integration pattern
 

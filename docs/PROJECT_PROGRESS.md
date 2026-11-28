@@ -99,6 +99,7 @@ Current milestone: **M6 Results, examinations and HR, in review** (M1 to M5 also
 - Workflow escalation and due-date reminders (scheduler job) not yet built
 - Notification template editing screen not yet built (templates seeded)
 - Org-unit edit and calendar edit screens: API done, UI covers create and list only
+- A staff exit does not suspend the person's Moodle account automatically; teacher roles end when the flagged assignments are ended
 - Leave balances and payroll are out of scope (HR records leave events only); programme and course edit forms cover status changes, other edits are API-only for now
 - Finance: Remita endpoint paths and hashes follow the public documentation and must be checked against the merchant's sandbox before go-live; no live gateway was called in development. Partial refunds to a gateway are paid out by hand and recorded here. No installment plans per student (plans are per schedule)
 - Admissions: no matric-number preview screen yet; letter template is plain text; JAMB data is entered by the applicant (no JAMB/CAPS integration); password reset not yet built; the queue worker (`php artisan queue:work`) must run for verification emails to send

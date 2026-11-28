@@ -7,6 +7,8 @@ export const PORTAL_NAV: NavItem[] = [
   { to: '/applicant', label: 'My applications', section: 'My portal', portalRole: 'applicant' },
   { to: '/fees', label: 'My fees and payments', section: 'My portal' },
   { to: '/my-courses', label: 'My courses', section: 'My portal', portalRole: 'student' },
+  { to: '/my-exams', label: 'My examinations', section: 'My portal', portalRole: 'student' },
+  { to: '/my-results', label: 'My results', section: 'My portal', portalRole: 'student' },
   { to: '/notifications', label: 'Notifications', section: 'My portal' },
 ]
 
@@ -42,9 +44,17 @@ export const NAV: NavItem[] = [
   { to: '/registrations', label: 'Course registrations', permission: 'registration.view', section: 'Registration' },
   { to: '/registration-policies', label: 'Registration policies', permission: 'registration.view', section: 'Registration' },
 
+  { to: '/teaching', label: 'My teaching', permission: 'results.enter', section: 'Results and exams' },
+  { to: '/results', label: 'Result sheets', permission: 'results.view', section: 'Results and exams' },
+  { to: '/results/amendments', label: 'Result amendments', permission: 'results.view', section: 'Results and exams' },
+  { to: '/exams', label: 'Examination timetable', permission: 'exams.view', section: 'Results and exams' },
+  { to: '/my-exams', label: 'My invigilation duties', permission: 'results.enter', section: 'Results and exams' },
+  { to: '/results/config', label: 'Results configuration', permission: 'results.configure', section: 'Results and exams' },
+
   { to: '/students', label: 'Student records', permission: 'students.view', section: 'Records' },
   { to: '/persons', label: 'Person records', permission: 'persons.view', section: 'Records' },
   { to: '/staff', label: 'Staff records', permission: 'staff.view', section: 'Records' },
+  { to: '/hr/events', label: 'Employment events', permission: 'staff.view', section: 'Records' },
 
   { to: '/users', label: 'Users and access', permission: 'users.view', section: 'Administration' },
   { to: '/roles', label: 'Roles and permissions', permission: 'users.view', section: 'Administration' },

@@ -10,6 +10,7 @@ use App\Modules\Offerings\Models\CourseOffering;
 use App\Modules\Registration\Models\CourseRegistrationItem;
 use App\Modules\Registration\Models\RegistrationPolicy;
 use App\Modules\Registry\Models\Student;
+use App\Modules\Results\Services\AcademicRecord;
 use Illuminate\Support\Collection;
 
 /**
@@ -101,6 +102,11 @@ class RegistrationRules
         }
         $policy = $this->policy($student);
         $taken = $this->taken($student, $semester->id)->flip();
+        // A failed course is not done: it comes back (as outstanding when from a lower level).
+        $record = app(AcademicRecord::class);
+        $failed = $record->failedCourseIds($student)->flip();
+        $done = $taken->diffKeys($failed);
+        $satisfied = $policy->prerequisite_basis === 'passed' ? $record->passedCourseIds($student)->flip() : $taken;
         $level = (int) $student->current_level;
 
         $mapped = CurriculumCourse::with(['course', 'electiveGroup'])
@@ -117,18 +123,18 @@ class RegistrationRules
             ->whereHas('registration', fn ($q) => $q->whereIn('status', ['in_review', 'approved']))
             ->selectRaw('course_offering_id, count(*) as n')->groupBy('course_offering_id')->pluck('n', 'course_offering_id');
 
-        return $mapped->map(function (CurriculumCourse $cc) use ($student, $level, $taken, $offerings, $requisites, $seats) {
+        return $mapped->map(function (CurriculumCourse $cc) use ($student, $level, $done, $satisfied, $offerings, $requisites, $seats) {
             $outstanding = $cc->level < $level;
-            if ($outstanding && $taken->has($cc->course_id)) {
+            if ($outstanding && $done->has($cc->course_id)) {
                 return null;
             }
             $offering = ($offerings[$cc->course_id] ?? collect())
                 ->sortByDesc(fn ($o) => $o->programmes->contains(fn ($p) => $p->programme_id === $student->programme_id && $p->level === $cc->level))->first();
             $prereqs = ($requisites[$cc->course_id] ?? collect())->where('type', 'prerequisite');
-            $missing = $prereqs->reject(fn ($r) => $taken->has($r->required_course_id))->map(fn ($r) => $r->requiredCourse->code)->values();
+            $missing = $prereqs->reject(fn ($r) => $satisfied->has($r->required_course_id))->map(fn ($r) => $r->requiredCourse->code)->values();
             $used = $offering ? (int) ($seats[$offering->id] ?? 0) : 0;
             $reason = match (true) {
-                $taken->has($cc->course_id) => 'Already registered in an earlier semester.',
+                $done->has($cc->course_id) => 'Already taken in an earlier semester.',
                 ! $offering => 'Not offered this semester.',
                 $missing->isNotEmpty() => 'Needs '.$missing->join(', ').' first.',
                 $offering->capacity !== null && $used >= $offering->capacity => 'Class is full.',

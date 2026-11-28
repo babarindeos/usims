@@ -13,7 +13,9 @@ class RegistrationPolicy extends Model
 
     public const FEE_REQUIREMENTS = ['none', 'first_installment', 'full'];
 
-    protected $fillable = ['name', 'programme_id', 'level', 'min_units', 'max_units', 'fee_requirement', 'require_curriculum', 'include_outstanding', 'active'];
+    public const PREREQUISITE_BASES = ['passed', 'registered'];
+
+    protected $fillable = ['name', 'programme_id', 'level', 'min_units', 'max_units', 'fee_requirement', 'require_curriculum', 'include_outstanding', 'prerequisite_basis', 'active'];
 
     protected function casts(): array
     {

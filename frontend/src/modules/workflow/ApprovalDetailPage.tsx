@@ -15,6 +15,9 @@ const SUBJECT_PAGES: Record<string, { label: string; path: (uuid: string) => str
   Refund: { label: 'Review refunds', path: () => '/finance/refunds?status=in_review' },
   CourseRegistration: { label: 'Review the registration', path: u => `/registrations/${u}` },
   RegistrationChange: { label: 'Review the registration', path: u => `/registrations?change=${u}` },
+  ResultSheet: { label: 'Review the result sheet', path: u => `/results/sheets/${u}` },
+  ResultAmendment: { label: 'Review the amendment', path: u => `/results/amendments?id=${u}` },
+  StaffEvent: { label: 'Review the employment event', path: u => `/hr/events?id=${u}` },
 }
 
 export function ApprovalDetailPage() {

@@ -80,7 +80,7 @@ export type RegistrationForm = {
 
 export type Policy = {
   id: number; name: string; level: number | null; min_units: number | null; max_units: number | null
-  fee_requirement: 'none' | 'first_installment' | 'full'; require_curriculum: boolean; include_outstanding: boolean; active: boolean
+  fee_requirement: 'none' | 'first_installment' | 'full'; prerequisite_basis: 'passed' | 'registered'; require_curriculum: boolean; include_outstanding: boolean; active: boolean
   programme: { id: string; code: string } | null
 }
 

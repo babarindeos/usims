@@ -253,3 +253,44 @@ Staff:
 | GET | /auth/oidc | public; `{enabled, label}` |
 | GET | /auth/oidc/redirect (web route, not under /api/v1) | starts sign-in at the identity provider |
 | GET | /auth/oidc/callback (web route) | completes sign-in; redirects to the front end, or to `/login?sso_error=` with no_account, email_not_verified, account_suspended, account_disabled, invalid_state, provider_refused, provider_unreachable or sign_in_failed |
+
+## Results (M6)
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| GET `my/teaching` | results.enter | the lecturer's assignments and sheet status |
+| GET `offerings/{offering}/results` | assigned lecturer, or results.view in scope | opens (creates) the sheet for the lecturer |
+| PUT `offerings/{offering}/results` | assigned lecturer | `{rows: [{student_id, scores: {CODE: n}, remark}]}` |
+| POST `offerings/{offering}/results/submit` | assigned lecturer | every student needs a grade |
+| GET `result-sheets?status=&semester=&q=` | results.view (scoped) | paginated |
+| GET `result-sheets/{uuid}` | results.view | sheet, entries, grade spread, workflow, `can` |
+| POST `result-sheets/publish` | results.publish | `{sheets: [uuid]}`, approved sheets only |
+| GET `my/results` | results.own | published results, GPA, CGPA, standing, graduation check |
+| GET `students/{student}/academic-record` | results.view | all approved results, components, amendments, earlier versions |
+| POST `student-results/{uuid}/amendments` | results.amend | `{scores, remark, reason}` (reason at least 10 characters) |
+| GET `result-amendments?status=&id=` | results.view (scoped) | |
+| GET `results-config` | results.configure, view or enter | scales, schemes, policies |
+| POST, PUT `grading-scales[/{id}]` | results.configure | bands cover 0 to 100; frozen once used |
+| POST, PUT `assessment-schemes[/{id}]` | results.configure | components add up to 100; frozen once used |
+| POST, PATCH `result-policies[/{id}]` | results.configure | one active policy per programme |
+
+## Examinations (M6)
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| GET, POST `exam-venues`, PATCH `exam-venues/{id}` | exams.view / exams.manage | |
+| GET `semesters/{id}/exams` | exams.view | papers and unscheduled offerings |
+| POST `semesters/{id}/exams/publish` | exams.manage | publishes draft papers |
+| POST `exams`, PATCH `exams/{uuid}`, DELETE `exams/{uuid}` | exams.manage | clash checks; delete only drafts |
+| POST `exams/{uuid}/invigilators`, DELETE `exams/{uuid}/invigilators/{id}` | exams.manage | `{staff_id, role}` |
+| GET `exams/{uuid}/attendance` | exams.view | registered students |
+| GET `my/exams` | signed in | published papers and invigilation duties |
+
+## HR (M6)
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| PATCH `staff/{uuid}` | staff.manage | profile corrections; `employment_status` is refused (record an event) |
+| POST `staff/{uuid}/qualifications`, DELETE `.../{id}` | staff.manage | |
+| POST `staff/{uuid}/events` | staff.events | `{type, effective_on, details, reason}`; starts `staff_event` |
+| GET `staff-events?status=&type=&id=` | staff.view | paginated |

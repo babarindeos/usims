@@ -104,6 +104,7 @@ const tones: Record<string, string> = {
   eligible: 'bg-ok/10 text-ok', ineligible: 'bg-bad/10 text-bad', manual_review: 'bg-warn/10 text-warn', pending_verification: 'bg-warn/10 text-warn',
   scheduled: 'bg-brand/10 text-brand', matriculated: 'bg-ok/10 text-ok', deferred: 'bg-warn/10 text-warn', expelled: 'bg-bad/10 text-bad', graduated: 'bg-ok/10 text-ok',
   unpaid: 'bg-warn/10 text-warn', part_paid: 'bg-warn/10 text-warn', paid: 'bg-ok/10 text-ok', successful: 'bg-ok/10 text-ok', failed: 'bg-bad/10 text-bad', refunded: 'bg-canvas text-muted', partially_refunded: 'bg-warn/10 text-warn', processed: 'bg-ok/10 text-ok', matched: 'bg-ok/10 text-ok', not_found: 'bg-bad/10 text-bad', amount_mismatch: 'bg-bad/10 text-bad', not_successful: 'bg-bad/10 text-bad', unreconciled: 'bg-canvas text-muted', discrepancy: 'bg-bad/10 text-bad',
+  ok: 'bg-ok/10 text-ok', warn: 'bg-warn/10 text-warn', fail: 'bg-bad/10 text-bad', clearance: 'bg-warn/10 text-warn', cleared: 'bg-ok/10 text-ok', listed: 'bg-brand/10 text-brand', awarded: 'bg-ok/10 text-ok', refused: 'bg-bad/10 text-bad', revoked: 'bg-bad/10 text-bad',
   ready: 'bg-ok/10 text-ok', on_leave: 'bg-warn/10 text-warn', exited: 'bg-bad/10 text-bad', ended: 'bg-canvas text-muted', phased_out: 'bg-canvas text-muted',
 }
 

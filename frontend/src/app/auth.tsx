@@ -17,7 +17,7 @@ type AuthState = {
   signOut: () => Promise<void>
 }
 
-const PORTAL_ROLES = ['applicant', 'student']
+const PORTAL_ROLES = ['applicant', 'student', 'alumnus']
 
 const AuthContext = createContext<AuthState | null>(null)
 

@@ -55,6 +55,11 @@ import { AttendancePage, ExamsPage, MyExamsPage } from './modules/exams/ExamsPag
 import { MyResultsPage, StudentAcademicRecordPage } from './modules/results/AcademicRecordPage'
 import { ResultsConfigPage } from './modules/results/ResultsConfigPage'
 import { AmendmentsPage, ResultSheetDetailPage, ResultSheetsPage, ScoreSheetPage, TeachingPage } from './modules/results/ResultsPages'
+import { AwardsPage, CandidateDetailPage, CandidatesPage, ClearanceQueuePage, GraduationListDetailPage, GraduationListsPage } from './modules/graduation/GraduationPages'
+import { GraduationConfigPage } from './modules/graduation/GraduationConfigPage'
+import { MyGraduationPage, TranscriptPage, VerifyTranscriptPage } from './modules/graduation/TranscriptPages'
+import { AlumniPage, AlumnusPage, MyAlumniPage } from './modules/alumni/AlumniPages'
+import { InstitutionDashboardPage, ReportPage, ReportsPage, SystemHealthPage } from './modules/reporting/ReportingPages'
 import { ApprovalDetailPage } from './modules/workflow/ApprovalDetailPage'
 import { ApprovalsPage } from './modules/workflow/ApprovalsPage'
 
@@ -68,7 +73,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 function Home() {
   const { portalOnly, portalRoles } = useAuth()
   if (!portalOnly) return <DashboardPage />
-  return <Navigate to={portalRoles.includes('student') ? '/fees' : '/applicant'} replace />
+  return <Navigate to={portalRoles.includes('student') ? '/fees' : portalRoles.includes('alumnus') ? '/my-alumni' : '/applicant'} replace />
 }
 
 export default function App() {
@@ -76,6 +81,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/verify" element={<VerifyTranscriptPage />} />
+      <Route path="/verify/:code" element={<VerifyTranscriptPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
         <Route index element={<Home />} />
         <Route path="applicant" element={<ApplicantHomePage />} />
@@ -141,6 +148,22 @@ export default function App() {
         <Route path="my-exams" element={<MyExamsPage />} />
         <Route path="exams" element={<ExamsPage />} />
         <Route path="exams/:id/attendance" element={<AttendancePage />} />
+        <Route path="graduation" element={<CandidatesPage />} />
+        <Route path="graduation/candidates/:id" element={<CandidateDetailPage />} />
+        <Route path="graduation/clearance" element={<ClearanceQueuePage />} />
+        <Route path="graduation/lists" element={<GraduationListsPage />} />
+        <Route path="graduation/lists/:id" element={<GraduationListDetailPage />} />
+        <Route path="graduation/awards" element={<AwardsPage />} />
+        <Route path="graduation/config" element={<GraduationConfigPage />} />
+        <Route path="transcripts/:id" element={<TranscriptPage />} />
+        <Route path="my-graduation" element={<MyGraduationPage />} />
+        <Route path="alumni" element={<AlumniPage />} />
+        <Route path="alumni/:id" element={<AlumnusPage />} />
+        <Route path="my-alumni" element={<MyAlumniPage />} />
+        <Route path="insights" element={<InstitutionDashboardPage />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route path="reports/:key" element={<ReportPage />} />
+        <Route path="system/health" element={<SystemHealthPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:id" element={<UserDetailPage />} />
         <Route path="roles" element={<RolesPage />} />

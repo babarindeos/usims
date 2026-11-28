@@ -22,7 +22,7 @@ class Student extends Model implements BelongsToOrgUnit
 
     public const STATUSES = ['matriculated', 'active', 'deferred', 'suspended', 'withdrawn', 'expelled', 'graduated', 'deceased'];
 
-    /** Statuses a Registry officer may move a student to from each status. Graduation comes with M7. */
+    /** Statuses a Registry officer may move a student to. Graduation happens only through a degree award (StudentService::graduate). */
     public const TRANSITIONS = [
         'matriculated' => ['active', 'deferred', 'withdrawn', 'deceased'],
         'active' => ['deferred', 'suspended', 'withdrawn', 'expelled', 'deceased'],

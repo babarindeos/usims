@@ -38,6 +38,10 @@ use App\Modules\Staff\Events\StaffStatusChanged;
 use App\Modules\Staff\Listeners\StaffWorkflowListener;
 use App\Modules\Workflow\Events\WorkflowCompleted;
 use App\Modules\Workflow\Events\WorkflowStageChanged;
+use App\Modules\Graduation\Events\DegreeAwarded;
+use App\Modules\Graduation\Listeners\GraduationWorkflowListener;
+use App\Modules\Graduation\Listeners\NotifyGraduate;
+use App\Modules\Alumni\Listeners\CreateAlumnusOnAward;
 use App\Modules\Workflow\Listeners\NotifyInitiatorOfOutcome;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -50,7 +54,7 @@ use Illuminate\Support\ServiceProvider;
 /** Wires every module: migrations, routes, the scoped permission gate and shared services. */
 class ModuleServiceProvider extends ServiceProvider
 {
-    public const MODULES = ['Identity', 'Institution', 'Audit', 'Workflow', 'Notifications', 'Programmes', 'Staff', 'Curriculum', 'Offerings', 'Admissions', 'Registry', 'Finance', 'Registration', 'Lms', 'Results', 'Exams'];
+    public const MODULES = ['Identity', 'Institution', 'Audit', 'Workflow', 'Notifications', 'Programmes', 'Staff', 'Curriculum', 'Offerings', 'Admissions', 'Registry', 'Finance', 'Registration', 'Lms', 'Results', 'Exams', 'Graduation', 'Alumni', 'Reporting'];
 
     public function register(): void
     {
@@ -104,6 +108,9 @@ class ModuleServiceProvider extends ServiceProvider
         Event::listen(ResultAmended::class, NotifyResultsPublished::class);
         Event::listen(WorkflowStageChanged::class, StaffWorkflowListener::class);
         Event::listen(StaffStatusChanged::class, RevokeAccessOnStaffExit::class);
+        Event::listen(WorkflowStageChanged::class, GraduationWorkflowListener::class);
+        Event::listen(DegreeAwarded::class, CreateAlumnusOnAward::class);
+        Event::listen(DegreeAwarded::class, NotifyGraduate::class);
         foreach ([CourseRegistrationApproved::class, RegistrationChanged::class, StudentStatusChanged::class, OfferingPublished::class, StaffAssigned::class, StaffAssignmentEnded::class] as $event) {
             Event::listen($event, QueueMoodleSync::class);
         }

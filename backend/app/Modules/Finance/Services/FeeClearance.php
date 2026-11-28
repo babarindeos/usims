@@ -34,6 +34,12 @@ class FeeClearance
         return ['met' => true, 'detail' => $requirement === 'full' ? 'School fees paid in full.' : 'At least the first instalment of school fees is paid.'];
     }
 
+    /** Unpaid balance across every invoice that is not cancelled, for graduation clearance. */
+    public function outstanding(int $studentId): float
+    {
+        return round((float) Invoice::where('student_id', $studentId)->where('status', '!=', 'cancelled')->get()->sum(fn (Invoice $i) => max($i->balance(), 0)), 2);
+    }
+
     private function firstInstalment(Invoice $invoice): float
     {
         $plan = $invoice->snapshot['schedule']['installments'] ?? null;

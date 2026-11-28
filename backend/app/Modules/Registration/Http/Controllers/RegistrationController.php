@@ -110,6 +110,7 @@ class RegistrationController extends Controller
             'programme_id' => ['nullable', 'string', 'exists:programmes,uuid'], 'level' => ['nullable', 'integer', 'between:100,900'],
             'min_units' => ['nullable', 'integer', 'min:0', 'max:60'], 'max_units' => ['nullable', 'integer', 'min:1', 'max:60', 'gte:min_units'],
             'fee_requirement' => ['sometimes', Rule::in(RegistrationPolicy::FEE_REQUIREMENTS)],
+            'prerequisite_basis' => ['sometimes', Rule::in(RegistrationPolicy::PREREQUISITE_BASES)],
             'require_curriculum' => ['sometimes', 'boolean'], 'include_outstanding' => ['sometimes', 'boolean'], 'active' => ['sometimes', 'boolean'],
         ]);
         if (array_key_exists('programme_id', $data)) {
@@ -130,7 +131,7 @@ class RegistrationController extends Controller
 
     private function policy(RegistrationPolicy $p): array
     {
-        return $p->only(['id', 'name', 'level', 'min_units', 'max_units', 'fee_requirement', 'require_curriculum', 'include_outstanding', 'active'])
+        return $p->only(['id', 'name', 'level', 'min_units', 'max_units', 'fee_requirement', 'require_curriculum', 'include_outstanding', 'prerequisite_basis', 'active'])
             + ['programme' => $p->programme ? ['id' => $p->programme->uuid, 'code' => $p->programme->code] : null];
     }
 }

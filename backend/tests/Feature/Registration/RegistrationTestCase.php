@@ -44,13 +44,15 @@ abstract class RegistrationTestCase extends FinanceTestCase
             $this->courses[$code] = $this->course($csc, $code, $units, 100, 1);
         }
         $this->courses['CSC 001'] = $this->course($csc, 'CSC 001', 1, 100, 2);
+        $this->courses['CSC 002'] = $this->course($csc, 'CSC 002', 2, 100, 2);
+        $this->courses['CSC 002']->requisites()->create(['required_course_id' => $this->courses['CSC 101']->id, 'type' => 'prerequisite']);
         $this->courses['CSC 107']->requisites()->create(['required_course_id' => $this->courses['CSC 001']->id, 'type' => 'prerequisite']);
 
         $this->curriculumV1 = CurriculumVersion::create([
             'programme_id' => $this->csc->id, 'version' => 1, 'title' => 'B.Sc. CSC v1', 'effective_session_id' => $this->session2026->id,
             'duration_years' => 4, 'required_credit_units' => 120, 'min_semester_units' => 6, 'max_semester_units' => 10, 'status' => 'draft',
         ]);
-        foreach ([['CSC 101', 'core'], ['MTS 101', 'core'], ['GST 101', 'general_studies'], ['CSC 103', 'elective'], ['CSC 105', 'elective'], ['CSC 107', 'elective'], ['CSC 001', 'core']] as [$code, $category]) {
+        foreach ([['CSC 101', 'core'], ['MTS 101', 'core'], ['GST 101', 'general_studies'], ['CSC 103', 'elective'], ['CSC 105', 'elective'], ['CSC 107', 'elective'], ['CSC 001', 'core'], ['CSC 002', 'core']] as [$code, $category]) {
             $c = $this->courses[$code];
             $this->curriculumV1->courses()->create(['course_id' => $c->id, 'level' => 100, 'semester_sequence' => $c->semester_sequence, 'category' => $category, 'credit_units' => $c->credit_units]);
         }

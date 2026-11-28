@@ -40,7 +40,7 @@ export function ScoreSheetPage() {
   return (
     <>
       <PageHeader title={`Results: ${q.data.offering.code}`} description="Scores are saved as you go and graded by the published grading scale." actions={<Link className="text-sm text-brand" to="/teaching">My teaching</Link>} />
-      <SheetView key={`${q.data.id}-${q.data.status}`} sheet={q.data} queryKey={key} />
+      <SheetView key={q.data.id} sheet={q.data} queryKey={key} />
     </>
   )
 }
@@ -54,7 +54,7 @@ export function ResultSheetDetailPage() {
   return (
     <>
       <PageHeader title={`Result sheet: ${q.data.offering.code}`} actions={<Link className="text-sm text-brand" to="/results">All result sheets</Link>} />
-      <SheetView key={`${q.data.id}-${q.data.status}`} sheet={q.data} queryKey={key} />
+      <SheetView key={q.data.id} sheet={q.data} queryKey={key} />
     </>
   )
 }

@@ -170,6 +170,26 @@ sequences: `invoice:YYYY`, `receipt:YYYY`, `payment`.
 Settings: `lms_provision_statuses`, `lms_drop_action`, `lms_role_map`, `lms_role_ids`,
 `lms_course_category_id`, `lms_auth`, `lms_max_attempts`.
 
+## Tables built in M6
+
+| Table | Purpose |
+| --- | --- |
+| grading_scales, grade_bands | named scales; bands with grade, score range, point, passed, remark |
+| assessment_schemes, assessment_components | named schemes; components with code, name, maximum score, order |
+| result_policies | programme (optional for the default), scale, scheme, probation and withdrawal CGPA thresholds, active; one active policy per programme |
+| result_sheets | uuid, offering (unique), scale, scheme, status (draft, in_review, returned, approved, published), submitted, approved and published times and users |
+| result_entries | sheet, student, scores (jsonb), remark (absent, incomplete), total, grade, point, passed, entered by; updates refused unless the sheet is draft or returned (trigger) |
+| student_results | uuid, student, course, offering, sheet, session, semester, level, credit units, scores, remark, total, grade, point, passed, version, supersedes, superseded_at, amendment, published_at; append-only except setting superseded_at and published_at once (trigger) |
+| result_amendments | uuid, result, new scores and remark, reason, status (in_review, returned, applied, rejected), requester, applied time |
+| exam_venues | code, name, capacity, org unit, active |
+| exam_papers | uuid, semester, offering (unique), venue, starts and ends, status (draft, published), notes |
+| exam_invigilators | paper, staff, role (chief, invigilator) |
+| staff (extended) | appointment number and date, employment type, cadre, grade level, step, position, reporting officer, confirmed_on, exited_on, exit reason |
+| staff_qualifications | kind (qualification, certification, membership, publication), title, institution, field, year |
+| staff_events | uuid, staff, type, effective date, details, before (previous values), reason, status (in_review, returned, applied, rejected), recorded by, applied time; frozen once applied or rejected (trigger) |
+
+`registration_policies` gains `prerequisite_basis` (passed or registered). Setting: `result_entry_roles`.
+
 ## Planned (later milestones)
 
 The rest of the lifecycle spine (registrations, results, Moodle mappings) is specified in the

@@ -181,6 +181,32 @@ Viewing a person record writes an `access_logs` row.
 session. It signs into the same session guard Sanctum uses for the SPA. Users are matched by a
 verified email claim; access still comes only from USIMS role grants.
 
+## Results (M6)
+
+`app/Modules/Results`. `ResultService` owns the sheet life cycle: `sheetFor` creates one sheet per offering with an
+entry per registered student (via `RegistrationService::registeredOn`), using the scale and scheme of the
+programme's result policy (`ResultsConfig::policyFor`). `GradeCalculator` turns component scores and remarks into
+total, grade, point and pass. `submit` starts `result_approval`; `ResultsWorkflowListener` calls `syncFromWorkflow`
+which, on approval, writes `student_results` version 1. `publish` stamps `published_at` and raises `ResultsPublished`
+(notifications). Amendments start `result_amendment` and `applyAmendment` supersedes the current version.
+`AcademicRecord` computes GPA, CGPA, standing, carry-overs, outstanding courses and the graduation check, and is the
+service Registration calls for passed and failed courses. Postgres triggers lock entries outside draft or returned
+sheets and keep student results append-only (only `superseded_at` and `published_at` may be set, once).
+
+## Examinations (M6)
+
+`app/Modules/Exams`. `ExamTimetable::schedule` validates dates against the semester, capacity against registered
+students, venue overlap, shared-student overlap and invigilator overlap before creating or moving a paper. Papers are
+drafts until published per semester; `my/exams` shows published papers only.
+
+## HR (M6)
+
+`HrService::record` validates an employment event per type, allows one pending event per staff member and starts
+`staff_event`. On approval `apply` stores the previous values in `before`, updates the record through
+`StaffService::update` (which raises `StaffStatusChanged`), and marks the event applied. Exits are handled by
+listeners: Offerings flags the person's assignments, Identity's `RevokeAccessOnStaffExit` ends staff role grants, and
+Moodle suspends the account through the existing outbox.
+
 ## Integration pattern
 
 Inbound gateway notifications are authenticated (signature) or confirmed by requery before use,

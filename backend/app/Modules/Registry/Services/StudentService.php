@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 /** Student status changes are controlled transitions with an append-only history (PRD 7.3). */
 class StudentService
 {
-    public function changeStatus(Student $student, string $to, string $reason, ?string $effectiveOn, User $by): Student
+    public function changeStatus(Student $student, string $to, string $reason, ?string $effectiveOn, ?User $by): Student
     {
         if (! in_array($to, Student::TRANSITIONS[$student->status] ?? [], true)) {
             throw ValidationException::withMessages(['status' => "A {$student->status} student cannot be moved to {$to}."]);

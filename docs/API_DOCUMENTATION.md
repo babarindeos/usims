@@ -214,3 +214,42 @@ Staff:
 | GET / POST | /reconciliation | reconciliation.manage; POST multipart `{gateway, file}` (CSV) |
 | GET | /reconciliation/{uuid} | reconciliation.manage |
 | GET | /finance/dashboard?session= | finance.reports |
+
+## Course registration (M5)
+
+Student (permission registration.register; own record only):
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | /my/registration[?semester=id] | student, semester (current session's current semester by default), semesters, eligibility checklist, limits, catalogue, registration |
+| PUT | /my/registration/{semester}/courses | `{offerings: [offering uuid]}`; draft or returned only; checks availability and prerequisites |
+| POST | /my/registration/{semester}/submit | eligibility, load, elective group and co-requisite checks, then the approval workflow |
+| POST | /my/registration/{semester}/changes | `{add?: [offering uuid], drop?: [item id], reason}` within the add/drop window; one open change at a time |
+
+Staff:
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| GET | /registrations?q=&status=&level=&semester=&programme=&change= | registration.view, filtered to scope (paginated) |
+| GET | /registrations/{uuid} | registration.view; with items, changes, history, workflow and current eligibility |
+| POST | /registrations/{uuid}/exception | registration.override; `{reason}` lifts credit limits for this registration |
+| GET | /registrations/{uuid}/form | the student, or registration.view; printable form with approvals |
+| GET / POST / PATCH | /registration-policies[/{id}] | registration.view / registration.configure |
+
+## Moodle (M5)
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| GET | /integrations/moodle[?check=1] | integrations.view; configured flag, connection check (site info), mapped counts, queue counts, settings |
+| GET | /integrations/moodle/events?status=&type= | integrations.view (paginated) |
+| POST | /integrations/moodle/events/retry, /integrations/moodle/events/{uuid}/retry | integrations.manage; requeues failed rows |
+| POST | /integrations/moodle/reconcile | integrations.manage; queues missing courses and enrolments |
+| PATCH | /integrations/moodle/settings | integrations.manage |
+
+## Single sign-on (M5)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | /auth/oidc | public; `{enabled, label}` |
+| GET | /auth/oidc/redirect (web route, not under /api/v1) | starts sign-in at the identity provider |
+| GET | /auth/oidc/callback (web route) | completes sign-in; redirects to the front end, or to `/login?sso_error=` with no_account, email_not_verified, account_suspended, account_disabled, invalid_state, provider_refused, provider_unreachable or sign_in_failed |

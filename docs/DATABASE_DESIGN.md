@@ -153,6 +153,23 @@ nullable for students loaded from a legacy record. `admission_payments.invoice_i
 fees to their invoice. Settings: `home_nationality`, `bank_payment_instructions`. Identifier
 sequences: `invoice:YYYY`, `receipt:YYYY`, `payment`.
 
+## Tables built in M5
+
+| Table | Purpose |
+| --- | --- |
+| registration_policies | name, programme (optional), level (optional), min and max units, fee requirement (none, first_installment, full), require_curriculum, include_outstanding, active; one active policy per programme and level (unique index) |
+| course_registrations | uuid, student, semester, session, level, curriculum version, status (draft, in_review, returned, approved, rejected), limits applied, exception reason and grantor, submitted and approved times; one per student per semester |
+| course_registration_items | offering, course, credit units, category, status (selected, registered, dropped), the change that added or dropped it, registered and dropped times; one live item per course (partial unique index); deletes allowed only while the registration is a draft or returned (trigger) |
+| registration_changes | add/drop requests: offerings to add, items to drop, reason, status (in_review, returned, applied, rejected, cancelled) |
+| course_registration_history | every submission, approval, return, exception and change; append-only (trigger) |
+| lms_user_maps | person and kind (student or staff) to Moodle user id, external id (idnumber), username, suspended |
+| lms_course_maps | offering to Moodle course id and shortname |
+| lms_enrolments | offering, person, Moodle role, state (active, suspended, removed) |
+| lms_sync_events | outbox: type, summary, payload, status (pending, processing, succeeded, failed), attempts, next attempt, last error, result |
+
+Settings: `lms_provision_statuses`, `lms_drop_action`, `lms_role_map`, `lms_role_ids`,
+`lms_course_category_id`, `lms_auth`, `lms_max_attempts`.
+
 ## Planned (later milestones)
 
 The rest of the lifecycle spine (registrations, results, Moodle mappings) is specified in the

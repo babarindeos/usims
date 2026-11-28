@@ -13,6 +13,8 @@ const SUBJECT_PAGES: Record<string, { label: string; path: (uuid: string) => str
   FeeSchedule: { label: 'Review the fee schedule', path: u => `/finance/schedules/${u}` },
   FeeAdjustment: { label: 'Open the invoice', path: u => `/finance/invoices?adjustment=${u}` },
   Refund: { label: 'Review refunds', path: () => '/finance/refunds?status=in_review' },
+  CourseRegistration: { label: 'Review the registration', path: u => `/registrations/${u}` },
+  RegistrationChange: { label: 'Review the registration', path: u => `/registrations?change=${u}` },
 }
 
 export function ApprovalDetailPage() {

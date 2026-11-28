@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Button, Card, ErrorNotice, formatDate, StatusBadge, TextField } from '../../design-system'
 import { ApiError, errorList } from '../../lib/api'
 import type { Application, AppPayment } from '../../lib/types'
@@ -75,7 +76,10 @@ export function PaymentSection({ a, purpose }: { a: Application; purpose: AppPay
 
   return (
     <Card title={`${purpose === 'application_fee' ? '6. ' : ''}${PURPOSE[purpose]}: ${naira(payment.amount)}`} actions={<StatusBadge status={payment.status} />}>
-      <p className="mb-3 text-sm text-muted">Online payment is not configured for this institution yet. Pay at the bank using the details in the exercise instructions, then record the payment here. Bursary checks it against the bank statement.</p>
+      <p className="mb-3 text-sm text-muted">
+        Pay at the bank using the details in the exercise instructions and record the payment here; Bursary checks it against the bank statement.
+        {payment.invoice_id && canRecord && <> Where your institution accepts online payment, you can instead <Link className="text-brand" to={`/fees/invoices/${payment.invoice_id}`}>pay this invoice online</Link>.</>}
+      </p>
       {payment.status === 'rejected' && payment.remarks && <p className="mb-3 text-sm text-bad">Bursary could not verify your last payment: {payment.remarks}</p>}
       {payment.reference && !canRecord && <p className="text-sm">Reference {payment.reference}, paid {formatDate(payment.paid_on)}. {payment.status === 'verified' ? 'Verified by Bursary.' : 'Awaiting verification by Bursary.'}</p>}
       {canRecord && (

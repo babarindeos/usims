@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admissions;
 
 use App\Modules\Admissions\Models\AdmissionOffer;
+use App\Modules\Finance\Models\Receipt;
 use App\Modules\Identity\Models\User;
 use App\Modules\Notifications\Models\NotificationDelivery;
 use App\Modules\Registry\Models\Student;
@@ -122,6 +123,8 @@ class AdmissionJourneyTest extends AdmissionsTestCase
         $this->assertSame('matriculated', $student->status);
         $this->assertSame(['APP', 'ADM', 'STU', 'MATRIC'], $student->person->identifiers()->whereIn('type', ['APP', 'ADM', 'STU', 'MATRIC'])->orderBy('id')->pluck('type')->all());
         $this->assertSame(1, $student->statusHistory()->count());
+        $this->assertTrue($student->person->user->grants()->whereHas('role', fn ($q) => $q->where('code', 'student'))->exists(), 'student portal access granted');
+        $this->assertSame(2, Receipt::where('person_id', $student->person_id)->count(), 'both admission fees receipted');
         $this->postJson('/api/v1/matriculations', ['offers' => [$offer->uuid]])->assertJsonPath('data.matriculated', []); // never twice
 
         $this->getJson("/api/v1/students/{$student->uuid}")->assertOk()->assertJsonPath('data.matric_no', '2026/CSC/0001')

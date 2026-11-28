@@ -11,6 +11,9 @@ use App\Modules\Admissions\Models\DocumentType;
 use App\Modules\Admissions\Models\ExamBody;
 use App\Modules\Admissions\Models\ExerciseProgramme;
 use App\Modules\Admissions\Models\OlevelSubject;
+use App\Modules\Finance\Models\Invoice;
+use App\Modules\Finance\Services\InvoiceService;
+use App\Modules\Finance\Services\PaymentService;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\IdentifierService;
 use Illuminate\Http\UploadedFile;
@@ -20,7 +23,7 @@ use Illuminate\Validation\ValidationException;
 /** The applicant's side of an application (PRD 5.3 to 5.7). */
 class ApplicationService
 {
-    public function __construct(private IdentifierService $identifiers) {}
+    public function __construct(private IdentifierService $identifiers, private InvoiceService $invoices, private PaymentService $finance) {}
 
     public function start(User $user, AdmissionExercise $exercise): Application
     {
@@ -128,8 +131,11 @@ class ApplicationService
         });
     }
 
-    /** The candidate records a bank payment; it counts only after Bursary verifies it. */
-    public function recordPayment(AdmissionPayment $payment, array $data, ?ApplicationDocument $evidence): AdmissionPayment
+    /**
+     * The candidate records a bank payment against the fee's invoice; it counts only after Bursary
+     * verifies it in Finance, which then updates this row (see SyncAdmissionPayment).
+     */
+    public function recordPayment(AdmissionPayment $payment, array $data, ?ApplicationDocument $evidence, User $by): AdmissionPayment
     {
         if (in_array($payment->status, ['verified', 'submitted'], true)) {
             throw ValidationException::withMessages(['payment' => $payment->status === 'verified' ? 'This fee is already verified.' : 'This payment is awaiting verification by Bursary.']);
@@ -141,20 +147,49 @@ class ApplicationService
         if ($clash) {
             throw ValidationException::withMessages(['reference' => 'This payment reference has already been used.']);
         }
-        $payment->update([
-            'method' => 'bank', 'reference' => $data['reference'], 'paid_on' => $data['paid_on'], 'evidence_document_id' => $evidence?->id,
-            'status' => 'submitted', 'submitted_at' => now(), 'remarks' => null,
+
+        return DB::transaction(function () use ($payment, $data, $evidence, $by) {
+            $invoice = $this->invoiceFor($payment);
+            $this->finance->recordBank($invoice, (float) $payment->amount, $data['reference'], $data['paid_on'], $evidence ? [
+                'name' => $evidence->original_name, 'url' => "/api/v1/admission-documents/{$evidence->uuid}", 'document' => $evidence->uuid,
+            ] : [], $by);
+            $payment->update([
+                'method' => 'bank', 'reference' => $data['reference'], 'paid_on' => $data['paid_on'], 'evidence_document_id' => $evidence?->id,
+                'status' => 'submitted', 'submitted_at' => now(), 'remarks' => null,
+            ]);
+
+            return $payment;
+        });
+    }
+
+    /** Ensures the fee rows exist, each with its Finance invoice; zero fees are created as verified so nothing waits on them. */
+    public function ensurePayment(Application $application, string $purpose, float $amount): AdmissionPayment
+    {
+        $payment = $application->payments()->firstOrCreate(['purpose' => $purpose], [
+            'amount' => $amount, 'status' => $amount > 0 ? 'awaiting_payment' : 'verified',
         ]);
+        if ($amount > 0 && $payment->status !== 'verified') {
+            $this->invoiceFor($payment);
+        }
 
         return $payment;
     }
 
-    /** Ensures the fee rows exist; zero fees are created as verified so nothing waits on them. */
-    public function ensurePayment(Application $application, string $purpose, float $amount): AdmissionPayment
+    /** The open invoice for an admission fee, issued on first need. */
+    public function invoiceFor(AdmissionPayment $payment): Invoice
     {
-        return $application->payments()->firstOrCreate(['purpose' => $purpose], [
-            'amount' => $amount, 'status' => $amount > 0 ? 'awaiting_payment' : 'verified',
-        ]);
+        if ($payment->invoice_id && ($invoice = Invoice::find($payment->invoice_id)) && $invoice->status !== 'cancelled') {
+            return $invoice;
+        }
+        $application = $payment->application()->with(['person', 'exercise'])->first();
+        $label = $payment->purpose === 'application_fee' ? 'Application fee' : 'Acceptance fee';
+        $invoice = $this->invoices->issueSingle(
+            $application->person, null, strtoupper($payment->purpose), (float) $payment->amount, $payment->purpose,
+            "{$label}, {$application->exercise->name}", $application->exercise->academic_session_id,
+        );
+        $payment->update(['invoice_id' => $invoice->id]);
+
+        return $invoice;
     }
 
     /** Lists what still blocks submission; empty means ready. */

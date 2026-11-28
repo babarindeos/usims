@@ -1,6 +1,6 @@
 # Project progress
 
-Current milestone: **M3 Admissions to matriculation, in review** (M1 and M2 also awaiting merge). Next: M4 Fees and payments.
+Current milestone: **M4 Fees and payments, in review** (M1 to M3 also awaiting merge). Next: M5 Registration and Moodle.
 
 ## Done
 
@@ -42,16 +42,30 @@ Current milestone: **M3 Admissions to matriculation, in review** (M1 and M2 also
 - Applicant self-registration with email verification; applicant portal for biodata, programme choices, next of kin, JAMB details, O'Level sittings, previous education, document uploads, bank payment recording, and submission with a list of anything missing
 - Screening engine with per-programme rules; outcomes eligible, ineligible, awaiting verification, manual review; every run kept
 - Processing workspace scoped to the officer's departments: filters, CSV export, document verification, rescreen, recommend, hold, reject, change programme, corrections window; every view written to the access log
-- Bursary verification queue for application and acceptance fees (manual, against the bank statement; no gateway yet)
+- Bursary verification queue for application and acceptance fees (since M4 these are Finance invoices; see below)
 - Admission lists approved through the workflow engine (committee, then approving officer); approval issues offers with stored letters; offers expire after the acceptance window
 - Acceptance with a declaration, acceptance fee, onboarding form and documents, clearance by each office with correction and resubmission
 - Matriculation (bulk, or automatic when `auto_matriculate` is on): student and matric numbers, identifiers, curriculum in force, append-only status history; student records with status changes
 - Approval pages link to the item being approved (admission list or curriculum)
 - Demo data: open 2026/2027 UTME exercise for B.Sc. Computer Science, committee, management and clearance officers
 
+### M4 Fees and payments
+- Fee categories and items (codes fixed, deactivated not deleted); amounts live only on fee schedules
+- Fee schedules per session with versions, due date, late charge, instalment plan (must total 100%) and lines that are compulsory or optional, each limited by programme, faculty or department, level, admission category, study mode, residency (home or international, from `home_nationality`) and new or returning entry
+- Maker-checker: Bursary drafts, the Bursar approves through the workflow engine (`fee_schedule_approval`). A PostgreSQL trigger rejects line changes once a schedule is submitted; a new version replaces the approved one only when it is itself approved
+- Invoices: per student per schedule (one live invoice each), bulk generation within the officer's scope, or requested by the student with optional items; single-item invoices for admission fees. Invoice lines and ledger entries are append-only (trigger); waivers, scholarships, discounts and sponsorships are negative lines added after Bursar approval (`fee_adjustment_approval`); late charges are added once by the daily `finance:late-charges` job
+- Payments: Paystack (initialize, verify, HMAC-SHA512 webhook signature) and Remita (RRR, status requery; unsigned notifications are always requeried) drivers. Keys come only from the environment; a gateway cannot be enabled without them, and the UI says so. Nothing is marked paid from a browser redirect: the return page asks the server, which asks the gateway. Settlement locks the payment row and is idempotent, so replayed webhooks post once. `finance:requery-pending` checks pending online payments every 30 minutes
+- Bank payments: payer records the teller with evidence, a different Bursary officer verifies or rejects it (the recorder cannot verify)
+- Receipts (RCT-YYYY-nnnnnn), a running student statement, refunds requested on a payment, approved by the Bursar (`refund_approval`) and recorded when paid out, CSV reconciliation against gateway or bank reports (matched, amount mismatch, not found, not successful)
+- Bursary dashboard from real data: invoiced, collected net of refunds, outstanding, pending; by purpose, method, faculty, programme, session and fee category
+- Admission fees now run on Finance invoices; Finance events update the admission payment rows. Matriculation grants the `student` role so new students reach their fees portal
+- Students without an admission offer are allowed (returning students loaded from a legacy record)
+- Screens: Bursary dashboard, fee schedules with conditions editor and per-student preview, invoices with bulk generation, cancellation and adjustment requests, payments, bank verification queue, refunds, reconciliation, fee items and gateways; student portal for fees, invoice payment (online where enabled, or bank teller), payment return page, printable receipts and statement
+- Demo data: Bursar account (`bursar@usims.test`), seeded categories, items, approval chains, and a draft 2026/2027 school fees schedule
+
 ## Tests
-- Backend: 76 feature and unit tests (adds exercises, screening, admissions access scoping, and the full journey from registration to matriculation)
-- Frontend: design-system, curriculum-editor and applicant-form tests; end-to-end browser walkthroughs run manually. M3: register, verify email, apply, Bursary verifies the fee, Registry verifies documents and recommends, list approved by committee and management, applicant accepts and pays, onboarding, four clearance offices approve, Registry matriculates (2026/CSC/0001)
+- Backend: 91 feature and unit tests (M4 adds schedule maker-checker and locking, conditional invoicing, instalments and late charges, waivers, invoice access scoping, Paystack signature and webhook replay, Remita requery, bank verification by a second officer, refunds and reconciliation)
+- Frontend: design-system, curriculum-editor, applicant-form and fees-portal tests; end-to-end browser walkthroughs run manually. M3: register, verify email, apply, Bursary verifies the fee, Registry verifies documents and recommends, list approved by committee and management, applicant accepts and pays, onboarding, four clearance offices approve, Registry matriculates (2026/CSC/0001). M4: Bursary submits the school fees schedule, the Bursar approves, the new student generates an invoice with optional hostel, records a bank payment for the first instalment, Bursary verifies it, and the student opens the receipt
 
 ## Known gaps carried to later milestones
 - Keycloak OIDC sign-in and MFA enforcement (M5, with Moodle SSO); local passwords work now
@@ -60,9 +74,10 @@ Current milestone: **M3 Admissions to matriculation, in review** (M1 and M2 also
 - Org-unit edit and calendar edit screens: API done, UI covers create and list only
 - Moodle course creation for published offerings waits for M5; `OfferingPublished` and staff assignment events are already raised for it
 - Staff records are entered by hand until the HR module (M6) takes over; programme and course edit forms cover status changes, other edits are API-only for now
+- Finance: Remita endpoint paths and hashes follow the public documentation and must be checked against the merchant's sandbox before go-live; no live gateway was called in development. Partial refunds to a gateway are paid out by hand and recorded here. No installment plans per student (plans are per schedule)
 - Admissions: no matric-number preview screen yet; letter template is plain text; JAMB data is entered by the applicant (no JAMB/CAPS integration); password reset not yet built; the queue worker (`php artisan queue:work`) must run for verification emails to send
 
-## Next tasks (M4)
-1. Fee items and schedules by programme, level, category and session; invoices and student ledger
-2. Payment gateway integration through the outbox pattern, with webhook verification; admission fees move onto it
-3. Bursary reconciliation, waivers and refunds with approval
+## Next tasks (M5)
+1. Course registration windows, credit limits from configuration, prerequisite checks, adviser approval, fee clearance as a registration condition
+2. Moodle 4.5 integration: course creation for published offerings, enrolment sync through queued, idempotent jobs, mapping tables
+3. Keycloak OIDC sign-in for staff and students, MFA for privileged roles

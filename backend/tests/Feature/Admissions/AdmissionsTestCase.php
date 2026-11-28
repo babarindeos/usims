@@ -12,6 +12,7 @@ use App\Modules\Identity\Models\User;
 use App\Modules\Institution\Models\AcademicSession;
 use App\Modules\Programmes\Models\Programme;
 use Database\Seeders\AdmissionSetupSeeder;
+use Database\Seeders\FinanceSetupSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Academic\AcademicTestCase;
@@ -25,7 +26,7 @@ abstract class AdmissionsTestCase extends AcademicTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(AdmissionSetupSeeder::class);
+        $this->seed([AdmissionSetupSeeder::class, FinanceSetupSeeder::class]);
         Storage::fake('local');
         $this->session2026 = $this->academicSession('2026/2027');
         $this->csc = $this->programme($this->units['csc']);

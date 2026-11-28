@@ -6,6 +6,8 @@ use App\Modules\Admissions\Models\AdmissionPayment;
 use App\Modules\Admissions\Models\Application;
 use App\Modules\Admissions\Models\ApplicationDocument;
 use App\Modules\Admissions\Models\ExerciseProgramme;
+use App\Modules\Finance\Models\PaymentTransaction;
+use App\Modules\Finance\Services\PaymentService;
 use App\Modules\Identity\Models\User;
 use App\Modules\Notifications\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +18,7 @@ class ProcessingService
 {
     private const OPEN = ['submitted', 'under_review', 'on_hold', 'recommended'];
 
-    public function __construct(private ApplicationService $applications, private ScreeningEngine $screening, private NotificationService $notifications) {}
+    public function __construct(private ApplicationService $applications, private ScreeningEngine $screening, private NotificationService $notifications, private PaymentService $finance) {}
 
     public function rescreen(Application $application, User $by): void
     {
@@ -104,20 +106,16 @@ class ProcessingService
     }
 
     /** Bursary confirms the money against the bank statement. The person who verifies is recorded. */
+    /** Bursary's decision is made on the Finance transaction; SyncAdmissionPayment brings this row in line. */
     public function reviewPayment(AdmissionPayment $payment, User $by, bool $approve, ?string $remarks): void
     {
         if ($payment->status !== 'submitted') {
             throw ValidationException::withMessages(['payment' => 'Only a submitted payment can be verified or rejected.']);
         }
-        if (! $approve && blank($remarks)) {
-            throw ValidationException::withMessages(['remarks' => 'Say why the payment is rejected.']);
-        }
-        $payment->update(['status' => $approve ? 'verified' : 'rejected', 'verified_by' => $by->id, 'verified_at' => now(), 'remarks' => $remarks]);
-        if ($user = $payment->application->person->user) {
-            $this->notifications->send('admission.payment_reviewed', $user, [
-                'purpose' => str_replace('_', ' ', $payment->purpose), 'outcome' => $approve ? 'verified' : 'rejected', 'remarks' => $remarks ?? '',
-            ]);
-        }
+        $transaction = PaymentTransaction::where('invoice_id', $payment->invoice_id)->where('gateway', 'bank')->where('status', 'pending')->latest('id')->first()
+            ?? throw ValidationException::withMessages(['payment' => 'No bank payment is waiting for verification on this fee.']);
+        $this->finance->reviewBank($transaction, $approve, $remarks, $by);
+        $payment->refresh();
     }
 
     private function onOpenList(Application $application): bool

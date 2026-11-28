@@ -184,7 +184,7 @@ class ApplicantController extends Controller
         ]);
         $payment = $application->payments()->where('purpose', $purpose)->firstOrFail();
         $evidence = ApplicationDocument::where('uuid', $data['evidence_document_id'])->first();
-        $this->applications->recordPayment($payment, $data, $evidence);
+        $this->applications->recordPayment($payment, $data, $evidence, $request->user());
 
         return $this->present($application);
     }

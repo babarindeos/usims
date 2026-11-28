@@ -14,7 +14,7 @@ class AdmissionPayment extends Model implements BelongsToOrgUnit
     use Auditable, HasUuid;
 
     protected $fillable = [
-        'application_id', 'purpose', 'amount', 'status', 'method', 'reference', 'paid_on', 'evidence_document_id',
+        'application_id', 'invoice_id', 'purpose', 'amount', 'status', 'method', 'reference', 'paid_on', 'evidence_document_id',
         'submitted_at', 'verified_by', 'verified_at', 'remarks',
     ];
 

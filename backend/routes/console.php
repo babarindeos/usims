@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Admissions\Services\OfferService;
+use App\Modules\Core\Services\DatabaseBackup;
+use App\Modules\Core\Services\SystemHealth;
 use App\Modules\Finance\Gateways\GatewayRegistry;
 use App\Modules\Finance\Models\PaymentTransaction;
 use App\Modules\Finance\Services\InvoiceService;
@@ -9,6 +11,7 @@ use App\Modules\Lms\Services\LmsReconciler;
 use App\Modules\Lms\Services\LmsSyncProcessor;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -35,3 +38,22 @@ Schedule::command('lms:sync')->everyMinute()->withoutOverlapping();
 // Safety net: queue anything official that Moodle was never told about.
 Artisan::command('lms:reconcile', fn () => $this->info(json_encode(app(LmsReconciler::class)->run())))->purpose('Queue missing Moodle courses and enrolments');
 Schedule::command('lms:reconcile')->hourly()->withoutOverlapping();
+
+// Lets the health check confirm the scheduler is running.
+Schedule::call(fn () => Cache::put(SystemHealth::HEARTBEAT_KEY, now(), now()->addHour()))->everyMinute()->name('usims:heartbeat');
+
+// Nightly PostgreSQL backup, verified with pg_restore --list, older dumps pruned. Copy them off the server.
+Artisan::command('usims:backup', function () {
+    $r = app(DatabaseBackup::class)->run();
+    $this->info(sprintf('Backup %s (%s MB, %d tables). Removed %d old backup(s).', $r['file'], number_format($r['size'] / 1048576, 1), $r['tables'], $r['pruned']));
+})->purpose('Back up the database');
+Schedule::command('usims:backup')->dailyAt('02:00')->withoutOverlapping()->onOneServer();
+
+Artisan::command('usims:health', function () {
+    $r = app(SystemHealth::class)->report();
+    foreach ($r['checks'] as $c) {
+        $this->line(str_pad(strtoupper($c['status']), 5).' '.str_pad($c['name'], 13).' '.$c['detail']);
+    }
+
+    return $r['status'] === 'fail' ? 1 : 0;
+})->purpose('Show operational health checks');

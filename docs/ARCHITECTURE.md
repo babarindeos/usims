@@ -152,11 +152,40 @@ Viewing a person record writes an `access_logs` row.
   (`InvoiceSettled`, `BankPaymentRejected`) update `admission_payments`; Finance never writes
   admissions tables.
 
+## Course registration (M5)
+
+- `RegistrationRules` is read-only: it picks the policy, computes limits, builds the eligibility
+  checklist and the catalogue for a student and semester. `RegistrationService` changes state:
+  selection, submission (load, elective and co-requisite checks, then the workflow), exceptions,
+  and add/drop changes. Workflow outcomes come back through `RegistrationWorkflowListener`.
+- Fee conditions are asked of Finance through `FeeClearance::check`; Registration never reads
+  invoice tables itself.
+- `CourseRegistrationApproved` and `RegistrationChanged` are raised after commit. Registry
+  (`ActivateOnRegistration`) activates the student; Lms (`QueueMoodleSync`) queues Moodle work.
+
+## Moodle (M5)
+
+- Lms module owns the mapping tables and `lms_sync_events` (an outbox). Listeners only write
+  outbox rows; `ProcessLmsEvent` jobs and the `lms:sync` sweep call `LmsSyncProcessor`, which talks
+  to Moodle through `MoodleClient` (REST web services, documented core functions only).
+- Each handler looks the object up in Moodle by idnumber (student or staff number, offering uuid)
+  before creating it, and records the mapping, so any row can be replayed safely.
+- `LmsReconciler` (`lms:reconcile`, hourly) finds what should exist in Moodle but has no mapping
+  or event, and queues it. Sync policy (who gets accounts, drop behaviour, role ids and role map,
+  course category, auth method, attempts) lives in settings edited on the dashboard.
+
+## Single sign-on (M5)
+
+`OidcController` implements the OpenID Connect authorization code flow with PKCE on web routes
+(`/auth/oidc/redirect`, `/auth/oidc/callback`) so state, nonce and verifier live in the server
+session. It signs into the same session guard Sanctum uses for the SPA. Users are matched by a
+verified email claim; access still comes only from USIMS role grants.
+
 ## Integration pattern
 
 Inbound gateway notifications are authenticated (signature) or confirmed by requery before use,
 and posting is idempotent. Calls that start a payment are made while the payer waits, and a
-failure is shown to them rather than retried. Background integrations (Moodle from M5) will run
-as queued, idempotent jobs with retries and a mapping table. No integration is simulated:
+failure is shown to them rather than retried. Background integrations (Moodle) run as queued,
+idempotent jobs from an outbox with back-off, retries and mapping tables. No integration is simulated:
 unconfigured channels are recorded as skipped or shown as not configured (see SMS in
 `NotificationService` and the gateway screen).

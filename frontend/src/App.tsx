@@ -32,6 +32,9 @@ import { PaymentDetailPage, PaymentsPage, VerificationPage } from './modules/fin
 import { ReceiptPage } from './modules/finance/ReceiptPage'
 import { ReconciliationPage } from './modules/finance/ReconciliationPage'
 import { RefundsPage } from './modules/finance/RefundsPage'
+import { MoodlePage } from './modules/integrations/MoodlePage'
+import { MyCoursesPage, RegistrationFormPage } from './modules/registration/MyCoursesPage'
+import { RegistrationDetailPage, RegistrationPoliciesPage, RegistrationsPage } from './modules/registration/RegistrationsPage'
 import { AuditLogPage } from './modules/audit/AuditLogPage'
 import { LoginPage } from './modules/auth/LoginPage'
 import { DashboardPage } from './modules/dashboard/DashboardPage'
@@ -97,6 +100,12 @@ export default function App() {
         <Route path="finance/refunds" element={<RefundsPage />} />
         <Route path="finance/reconciliation" element={<ReconciliationPage />} />
         <Route path="finance/config" element={<FeeConfigPage />} />
+        <Route path="my-courses" element={<MyCoursesPage />} />
+        <Route path="registration/form/:id" element={<RegistrationFormPage />} />
+        <Route path="registrations" element={<RegistrationsPage />} />
+        <Route path="registrations/:id" element={<RegistrationDetailPage />} />
+        <Route path="registration-policies" element={<RegistrationPoliciesPage />} />
+        <Route path="integrations/moodle" element={<MoodlePage />} />
         <Route path="students" element={<StudentsPage />} />
         <Route path="students/:id" element={<StudentDetailPage />} />
         <Route path="approvals" element={<ApprovalsPage />} />

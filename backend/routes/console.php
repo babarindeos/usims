@@ -5,6 +5,8 @@ use App\Modules\Finance\Gateways\GatewayRegistry;
 use App\Modules\Finance\Models\PaymentTransaction;
 use App\Modules\Finance\Services\InvoiceService;
 use App\Modules\Finance\Services\PaymentService;
+use App\Modules\Lms\Services\LmsReconciler;
+use App\Modules\Lms\Services\LmsSyncProcessor;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -25,3 +27,11 @@ Schedule::call(function () {
         ->whereBetween('created_at', [now()->subDays(3), now()->subMinutes(15)])->limit(200)
         ->each(fn ($tx) => app(PaymentService::class)->verify($tx, 'requery'));
 })->everyThirtyMinutes()->name('finance:requery-pending')->withoutOverlapping();
+
+// Moodle outbox: retries due rows (queued jobs handle new rows at once); nothing runs until Moodle is configured.
+Artisan::command('lms:sync', fn () => $this->info(app(LmsSyncProcessor::class)->sweep().' Moodle sync rows attempted.'))->purpose('Process due Moodle sync rows');
+Schedule::command('lms:sync')->everyMinute()->withoutOverlapping();
+
+// Safety net: queue anything official that Moodle was never told about.
+Artisan::command('lms:reconcile', fn () => $this->info(json_encode(app(LmsReconciler::class)->run())))->purpose('Queue missing Moodle courses and enrolments');
+Schedule::command('lms:reconcile')->hourly()->withoutOverlapping();

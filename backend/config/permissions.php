@@ -68,6 +68,15 @@ return [
         'reconciliation.manage' => ['finance', 'Import settlement reports and reconcile payments'],
         'gateways.manage' => ['finance', 'Enable or disable payment gateways'],
         'finance.reports' => ['finance', 'View the Bursary dashboard and financial reports'],
+        // Course registration and LMS (M5)
+        'registration.register' => ['registration', 'Register for one\'s own courses and request add/drop'],
+        'registration.view' => ['registration', 'View course registrations of students in scope', true],
+        'registration.advise' => ['registration', 'Review course registrations as course adviser'],
+        'registration.approve' => ['registration', 'Approve course registrations and add/drop (HOD stage)'],
+        'registration.override' => ['registration', 'Grant credit-load exceptions'],
+        'registration.configure' => ['registration', 'Edit registration policies (credit limits, fee condition)'],
+        'integrations.view' => ['integrations', 'View the Moodle integration dashboard'],
+        'integrations.manage' => ['integrations', 'Retry Moodle synchronisation and change LMS settings'],
     ],
 
     // Default roles: code => [name, workspace, permissions]. Approval permissions arrive with their modules.
@@ -75,16 +84,17 @@ return [
         'system_admin' => ['System Administrator', 'ict', [
             'users.view', 'users.manage', 'roles.manage', 'grants.manage', 'persons.view',
             'org_units.manage', 'settings.manage', 'audit.view', 'workflows.manage', 'notifications.manage',
-            'staff.view', 'staff.manage',
+            'staff.view', 'staff.manage', 'integrations.view', 'integrations.manage',
         ]],
         'registry_officer' => ['Registry Officer', 'registry', [
             'persons.view', 'persons.manage', 'users.view', 'staff.view', 'admissions.configure', 'admissions.view',
             'admissions.process', 'admissions.change_programme', 'admissions.lists', 'students.view', 'students.manage', 'students.matriculate',
+            'registration.view', 'registration.override',
         ]],
         'academic_planning_officer' => ['Academic Planning Officer', 'academic_planning', [
             'sessions.manage', 'calendar.manage', 'org_units.manage', 'academic_config.manage',
             'programmes.manage', 'courses.manage', 'curricula.view', 'curricula.approve', 'curricula.publish',
-            'offerings.view', 'offerings.manage', 'staff.view',
+            'offerings.view', 'offerings.manage', 'staff.view', 'registration.view', 'registration.configure', 'registration.override', 'integrations.view',
         ]],
         'bursary_officer' => ['Bursary Officer', 'bursary', [
             'admission_payments.verify', 'admissions.view', 'fees.view', 'fees.configure', 'invoices.view', 'invoices.manage',
@@ -94,21 +104,21 @@ return [
             'fees.view', 'fees.approve', 'adjustments.approve', 'refunds.approve', 'gateways.manage', 'invoices.view', 'payments.view',
             'payments.verify', 'finance.reports', 'students.view',
         ]],
-        'faculty_officer' => ['Faculty Officer', 'faculty', ['users.view', 'curricula.view', 'curricula.endorse', 'offerings.view', 'staff.view', 'admissions.view', 'students.view']],
+        'faculty_officer' => ['Faculty Officer', 'faculty', ['users.view', 'curricula.view', 'curricula.endorse', 'offerings.view', 'staff.view', 'admissions.view', 'students.view', 'registration.view']],
         'department_officer' => ['Department Officer', 'department', [
             'users.view', 'courses.manage', 'curricula.view', 'curricula.manage',
-            'offerings.view', 'offerings.manage', 'offerings.allocate', 'staff.view', 'admissions.view', 'students.view',
+            'offerings.view', 'offerings.manage', 'offerings.allocate', 'staff.view', 'admissions.view', 'students.view', 'registration.view',
         ]],
         'head_of_department' => ['Head of Department', 'department', [
-            'curricula.view', 'curricula.endorse', 'offerings.view', 'offerings.allocate', 'staff.view',
+            'curricula.view', 'curricula.endorse', 'offerings.view', 'offerings.allocate', 'staff.view', 'students.view', 'registration.view', 'registration.approve',
         ]],
-        'course_adviser' => ['Course Adviser', 'department', []],
+        'course_adviser' => ['Course Adviser', 'department', ['students.view', 'registration.view', 'registration.advise']],
         'lecturer' => ['Lecturer', 'lecturer', ['offerings.view']],
         'student_affairs_officer' => ['Student Affairs Officer', 'student_affairs', []],
-        'management' => ['Management', 'management', ['audit.view', 'curricula.view', 'offerings.view', 'admissions.view', 'admissions.approve', 'students.view']],
+        'management' => ['Management', 'management', ['audit.view', 'curricula.view', 'offerings.view', 'admissions.view', 'admissions.approve', 'students.view', 'registration.view', 'integrations.view']],
         'admissions_committee' => ['Admissions Committee', 'registry', ['admissions.view', 'admissions.recommend']],
         'clearance_officer' => ['Clearance Officer', 'clearance', ['clearance.review', 'students.view']],
         'applicant' => ['Applicant', 'applicant', ['applications.apply', 'fees.pay']],
-        'student' => ['Student', 'student', ['fees.pay']],
+        'student' => ['Student', 'student', ['fees.pay', 'registration.register']],
     ],
 ];

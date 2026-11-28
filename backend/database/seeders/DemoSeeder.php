@@ -54,6 +54,7 @@ class DemoSeeder extends Seeder
             ['bursar', 'The', 'Bursar', 'bursar', null],
             ['cscofficer', 'Department', 'Officer', 'department_officer', $csc->id],
             ['cschod', 'Head', 'Computing', 'head_of_department', $csc->id],
+            ['cscadviser', 'Course', 'Adviser', 'course_adviser', $csc->id],
             ['committee', 'Admissions', 'Committee', 'admissions_committee', null],
             ['vc', 'Vice', 'Chancellor', 'management', null],
             ['regclear', 'Registry', 'Clearance', 'clearance_officer', $reg->id],

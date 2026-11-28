@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    // Payment gateways (M4). Keys come from the environment only; never commit them.
+    'paystack' => [
+        'secret_key' => env('PAYSTACK_SECRET_KEY'),
+        'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+    ],
+
+    'remita' => [
+        'merchant_id' => env('REMITA_MERCHANT_ID'),
+        'service_type_id' => env('REMITA_SERVICE_TYPE_ID'),
+        'api_key' => env('REMITA_API_KEY'),
+        // https://remitademo.net for the sandbox, https://login.remita.net for live.
+        'base_url' => env('REMITA_BASE_URL', 'https://remitademo.net'),
+    ],
+
 ];

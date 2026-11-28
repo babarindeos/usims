@@ -33,7 +33,7 @@ class Student extends Model implements BelongsToOrgUnit
 
     protected $fillable = [
         'student_no', 'matric_no', 'person_id', 'admission_offer_id', 'programme_id', 'admission_category_id',
-        'admission_session_id', 'curriculum_version_id', 'entry_level', 'current_level', 'status', 'matriculated_at', 'matriculated_by',
+        'admission_session_id', 'curriculum_version_id', 'entry_level', 'current_level', 'study_mode', 'status', 'matriculated_at', 'matriculated_by',
     ];
 
     protected function casts(): array

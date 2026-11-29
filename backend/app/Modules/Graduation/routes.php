@@ -9,6 +9,7 @@ Route::get('verify/transcripts/{code}', [TranscriptController::class, 'verify'])
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('graduation-config', [GraduationConfigController::class, 'index']);
+    Route::put('graduation-config/number-formats', [GraduationConfigController::class, 'saveFormats']);
     Route::post('degree-class-schemes', [GraduationConfigController::class, 'saveScheme']);
     Route::put('degree-class-schemes/{scheme}', [GraduationConfigController::class, 'saveScheme'])->whereNumber('scheme');
     Route::post('graduation-policies', [GraduationConfigController::class, 'savePolicy']);

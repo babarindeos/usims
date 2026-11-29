@@ -34,7 +34,10 @@ npm run dev                     # http://localhost:5173
 ```
 
 Demo accounts (local only, password `password`): `admin@usims.test`, `registry@usims.test`,
-`planning@usims.test`, `bursary@usims.test`, `cscofficer@usims.test`, `cschod@usims.test`.
+`planning@usims.test`, `bursary@usims.test`, `bursar@usims.test`, `cscofficer@usims.test`,
+`cschod@usims.test`, `mtshod@usims.test`, `cscadviser@usims.test`, `copsofficer@usims.test`,
+`lecturer@usims.test`, `hr@usims.test`, `hrmanager@usims.test`, `vc@usims.test`,
+`alumni@usims.test`, and clearance officers `regclear@`, `burclear@`, `medclear@`, `cscclear@`.
 
 ## Tests
 
@@ -52,3 +55,6 @@ CI runs both on every pull request (`.github/workflows/ci.yml`).
 - `docs/API_DOCUMENTATION.md` — endpoints and conventions
 - `docs/DEVELOPMENT_ROADMAP.md` — milestones M0 to M7
 - `docs/PROJECT_PROGRESS.md` — what is done, what is next
+- `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md` — production install, backups, restore, monitoring
+- `docs/ADMIN_GUIDE.md`, `docs/USER_GUIDE.md` — setting up an institution; using each portal
+- `docs/INTEGRATIONS_SETUP.md` — Moodle and single sign-on

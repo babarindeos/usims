@@ -65,6 +65,7 @@ export type ClearanceRow = Clearance & { instructions: string | null; candidate:
 export type GraduationConfig = {
   schemes: { id: number; code: string; name: string; active: boolean; classes: { name: string; min_cgpa: number }[]; frozen: boolean }[]
   policies: { id: number; name: string; min_cgpa: number | null; min_semesters: number | null; require_fees_cleared: boolean; active: boolean; degree_class_scheme_id: number; programme: { id: string; code: string } | null }[]
+  formats: { award: string; certificate: string; alumni: string }
   units: { id: number; code: string; name: string; target: 'fixed' | 'department' | 'faculty'; instructions: string | null; sort_order: number; active: boolean; org_unit: { id: string; name: string } | null }[]
 }
 

@@ -29,8 +29,9 @@ class CreateAlumnusOnAward
             $format = Setting::where('key', 'alumni_number_format')->value('value') ?? self::DEFAULT_FORMAT;
             preg_match('/\{SEQ:(\d)\}/', $format, $m) || $format = self::DEFAULT_FORMAT;
             preg_match('/\{SEQ:(\d)\}/', $format, $m);
-            $prefix = str_replace('{YEAR}', $award->session->starts_on->format('Y'), substr($format, 0, strpos($format, $m[0])));
-            $number = str_replace(['{YEAR}', $m[0]], [$award->session->starts_on->format('Y'), str_pad((string) $this->identifiers->next('alumni:'.$prefix), (int) $m[1], '0', STR_PAD_LEFT)], $format);
+            $tokens = ['{YEAR}' => $award->session->starts_on->format('Y'), '{SESSION}' => str_replace('/', '-', $award->session->name)];
+            $prefix = strtr(substr($format, 0, strpos($format, $m[0])), $tokens);
+            $number = strtr(str_replace($m[0], str_pad((string) $this->identifiers->next('alumni:'.$prefix), (int) $m[1], '0', STR_PAD_LEFT), $format), $tokens);
             Alumnus::create([
                 'person_id' => $person->id, 'student_id' => $award->student_id, 'alumni_no' => $number, 'graduation_session_id' => $award->academic_session_id,
                 'programme_id' => $award->programme_id, 'faculty_id' => $award->programme->orgUnit?->parent_id, 'award' => $award->award, 'degree_class' => $award->degree_class,

@@ -79,6 +79,23 @@ function UnitForm({ onDone }: { onDone: () => void }) {
   )
 }
 
+function FormatsCard({ formats, manage }: { formats: GraduationConfig['formats']; manage: boolean }) {
+  const [f, setF] = useState(formats)
+  const save = useMutate<typeof f>('PUT', '/graduation-config/number-formats', KEY)
+  const fields: [keyof typeof f, string, string][] = [['award', 'Award number', '{YEAR}, {SESSION}, {PROG}, {SEQ:n}'], ['certificate', 'Certificate number', '{YEAR}, {SESSION}, {PROG}, {SEQ:n}'], ['alumni', 'Alumni number', '{YEAR}, {SESSION}, {SEQ:n}']]
+  return (
+    <Card title="Number formats">
+      <form className="grid gap-3 sm:grid-cols-3" onSubmit={e => { e.preventDefault(); save.mutate(f) }}>
+        {fields.map(([k, title, hint]) => <TextField key={k} label={title} value={f[k]} disabled={!manage} onChange={e => setF({ ...f, [k]: e.target.value })} hint={`Tokens: ${hint}`} />)}
+        <p className="text-xs text-muted sm:col-span-3">{'{SEQ:4}'} is a running number padded to 4 digits; it restarts for each distinct prefix (for example each year or programme). Numbers already issued never change.</p>
+        {save.error && <div className="sm:col-span-3"><ErrorNotice error={save.error} /></div>}
+        {save.isSuccess && <p role="status" className="text-sm text-ok sm:col-span-3">Saved. New numbers will use these formats.</p>}
+        {manage && <div><Button type="submit" busy={save.isPending}>Save formats</Button></div>}
+      </form>
+    </Card>
+  )
+}
+
 export function GraduationConfigPage() {
   const { can } = useAuth()
   const manage = can('graduation.configure')
@@ -120,6 +137,7 @@ export function GraduationConfigPage() {
             ))}
           </div>
         </Card>
+        <FormatsCard formats={c.formats} manage={manage} />
         <Card title="Clearance offices" actions={manage && editing !== 'unit' ? <Button variant="secondary" onClick={() => setEditing('unit')}>Add office</Button> : undefined}>
           {editing === 'unit' && <div className="mb-3"><UnitForm onDone={done} /></div>}
           <ul className="divide-y divide-line text-sm">

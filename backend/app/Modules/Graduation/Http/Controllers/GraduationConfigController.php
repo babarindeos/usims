@@ -3,11 +3,14 @@
 namespace App\Modules\Graduation\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Alumni\Listeners\CreateAlumnusOnAward;
 use App\Modules\Graduation\Models\DegreeAward;
 use App\Modules\Graduation\Models\DegreeClassScheme;
 use App\Modules\Graduation\Models\GraduationClearanceUnit;
 use App\Modules\Graduation\Models\GraduationPolicy;
+use App\Modules\Graduation\Services\GraduationService;
 use App\Modules\Institution\Models\OrgUnit;
+use App\Modules\Institution\Models\Setting;
 use App\Modules\Programmes\Models\Programme;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,10 +34,44 @@ class GraduationConfigController extends Controller
             'policies' => GraduationPolicy::with(['programme', 'scheme'])->orderByRaw('programme_id nulls first')->get()->map(fn ($p) => $p->only(['id', 'name', 'min_cgpa', 'min_semesters', 'require_fees_cleared', 'active', 'degree_class_scheme_id']) + [
                 'programme' => $p->programme ? ['id' => $p->programme->uuid, 'code' => $p->programme->code] : null,
             ]),
+            'formats' => $this->formats(),
             'units' => GraduationClearanceUnit::with('orgUnit')->orderBy('sort_order')->orderBy('id')->get()->map(fn ($u) => $u->only(['id', 'code', 'name', 'target', 'instructions', 'sort_order', 'active']) + [
                 'org_unit' => $u->orgUnit ? ['id' => $u->orgUnit->uuid, 'name' => $u->orgUnit->name] : null,
             ]),
         ]]);
+    }
+
+    /** Award, certificate and alumni number formats. Tokens: {YEAR}, {SESSION}, {PROG} (not for alumni) and {SEQ:n}. */
+    public function saveFormats(Request $request): JsonResponse
+    {
+        Gate::authorize('graduation.configure');
+        $rule = fn (bool $programme) => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9\/\-_.{}:]+$/', function ($attribute, $value, $fail) use ($programme) {
+            if (preg_match_all('/\{SEQ:[1-9]\}/', $value) !== 1) {
+                return $fail('Include exactly one {SEQ:n} token, n from 1 to 9.');
+            }
+            $unknown = array_diff(preg_match_all('/\{[^}]*\}/', $value, $m) ? $m[0] : [], ['{YEAR}', '{SESSION}', ...($programme ? ['{PROG}'] : [])]);
+            $unknown = array_filter($unknown, fn ($t) => ! preg_match('/^\{SEQ:[1-9]\}$/', $t));
+            if ($unknown) {
+                $fail('Unknown token(s): '.implode(', ', $unknown).'.');
+            }
+        }];
+        $data = $request->validate(['award' => $rule(true), 'certificate' => $rule(true), 'alumni' => $rule(false)]);
+        foreach (['award' => 'award_number_format', 'certificate' => 'certificate_number_format', 'alumni' => 'alumni_number_format'] as $field => $key) {
+            Setting::updateOrCreate(['key' => $key], ['value' => $data[$field]]);
+        }
+
+        return response()->json(['data' => $this->formats()]);
+    }
+
+    private function formats(): array
+    {
+        $value = fn (string $key, string $default) => Setting::where('key', $key)->value('value') ?? $default;
+
+        return [
+            'award' => $value('award_number_format', GraduationService::DEFAULT_AWARD_FORMAT),
+            'certificate' => $value('certificate_number_format', GraduationService::DEFAULT_CERTIFICATE_FORMAT),
+            'alumni' => $value('alumni_number_format', CreateAlumnusOnAward::DEFAULT_FORMAT),
+        ];
     }
 
     public function saveScheme(Request $request, ?DegreeClassScheme $scheme = null): JsonResponse

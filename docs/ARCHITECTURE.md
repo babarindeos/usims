@@ -208,6 +208,40 @@ listeners: Offerings flags the person's assignments, Identity's `RevokeAccessOnS
 teacher roles end when the department ends the flagged assignment (the existing assignment-ended sync); staff Moodle
 accounts are not suspended automatically yet.
 
+## Graduation (M7)
+
+`app/Modules/Graduation`. `GraduationService::eligibility` combines the programme's `GraduationPolicy` with the
+Results module's `AcademicRecord` summary, Registration's `registeredOfferingsFor` and Finance's
+`FeeClearance::outstanding`, all through their services. `nominate` creates a candidate and one clearance per active
+clearance unit, resolving department and faculty targets from the student's programme. Lists start `graduation_list`;
+`GraduationWorkflowListener` calls `syncFromWorkflow`, and approval creates `DegreeAward` rows, calls
+`StudentService::graduate` (Registry owns the status change and its history) and dispatches `DegreeAwarded` after
+commit. Numbers come from setting formats through `IdentifierService` sequences keyed by prefix. `TranscriptService`
+snapshots the published record and award; `verify` is a public, rate-limited lookup that returns no grades.
+
+## Alumni (M7)
+
+`app/Modules/Alumni`. `CreateAlumnusOnAward` listens to `DegreeAwarded`: it creates the alumni record and number,
+issues an `ALUMNI` person identifier and grants the `alumnus` portal role. Graduates edit only the self-service
+fields; staff list and engage under `alumni.view` and `alumni.manage`.
+
+## Reporting (M7)
+
+`app/Modules/Reporting` is read-only: `ReportingService::overview` and `ReportCatalogue::query` aggregate other modules'
+tables with query builders and never write. Scope comes from `reports.view` grants (programmes and org units in the
+user's subtree); each section and report also needs the owning module's view permission, and finance figures need a
+global `finance.reports`. Exports stream CSV (with BOM, formulas neutralised) or Excel (OpenSpout) and write an audit
+entry. PDF is the browser's print of the report page.
+
+## Operations (M7)
+
+`Core/Http/Middleware/SecurityHeaders` adds headers to every response (strict CSP and no-store for the API, HSTS on
+HTTPS). `Core/Services/SystemHealth` backs `GET /api/v1/system/health` and `usims:health`; a scheduled heartbeat proves
+the scheduler runs. `Core/Services/DatabaseBackup` runs `pg_dump` and verifies the dump. `WorkflowReminders` notifies
+the users who can act on approvals past their stage's `due_in_hours`. Password reset uses Laravel's broker with the
+notification service. Deployment layout: nginx serves the SPA build and passes `/api`, `/sanctum`, `/auth/oidc` and
+`/up` to PHP-FPM; queue worker and scheduler run as systemd services (`deploy/`).
+
 ## Integration pattern
 
 Inbound gateway notifications are authenticated (signature) or confirmed by requery before use,

@@ -158,5 +158,13 @@ class GraduationTest extends ResultsTestCase
         $this->assertFalse($checks['Programme duration']['passed']);
         $this->actingAs($this->userWith(['graduation.view']))->postJson('/api/v1/graduation-policies', ['name' => 'X', 'degree_class_scheme_id' => $scheme])->assertForbidden();
         $this->assertSame(0, TranscriptIssue::count());
+
+        // Number formats are configuration with validation of their tokens.
+        $this->actingAs($config)->getJson('/api/v1/graduation-config')->assertJsonPath('data.formats.award', '{YEAR}/{PROG}/{SEQ:4}');
+        $this->putJson('/api/v1/graduation-config/number-formats', ['award' => '{YEAR}/{PROG}', 'certificate' => 'CERT/{SEQ:6}', 'alumni' => 'ALU/{PROG}/{SEQ:5}'])
+            ->assertJsonValidationErrors(['award', 'alumni']);
+        $this->putJson('/api/v1/graduation-config/number-formats', ['award' => 'DA/{SESSION}/{SEQ:5}', 'certificate' => 'C-{YEAR}-{SEQ:6}', 'alumni' => 'AL/{SESSION}/{SEQ:4}'])
+            ->assertOk()->assertJsonPath('data.alumni', 'AL/{SESSION}/{SEQ:4}');
+        $this->actingAs($registry)->putJson('/api/v1/graduation-config/number-formats', ['award' => 'X{SEQ:2}', 'certificate' => 'Y{SEQ:2}', 'alumni' => 'Z{SEQ:2}'])->assertForbidden();
     }
 }

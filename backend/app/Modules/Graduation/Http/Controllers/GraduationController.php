@@ -217,13 +217,13 @@ class GraduationController extends Controller
         $candidates = $list->candidates()->with(['student.person', 'student.programme', 'session', 'clearances', 'award'])->get()->sortBy(fn ($c) => $c->student->matric_no)->values();
         $classes = $candidates->countBy(fn ($c) => $c->degree_class ?? 'Unclassified');
 
-        return response()->json(['data' => $this->listRow($list) + [
+        return response()->json(['data' => array_merge($this->listRow($list), [
             'candidates' => $candidates->map(fn ($c) => $this->candidate($c)),
             'classes' => $classes,
             'workflow' => $workflow ? ['id' => $workflow->uuid, 'reference' => $workflow->reference, 'status' => $workflow->status, 'current_stage' => $workflow->currentStage?->name,
                 'actions' => $workflow->actions->map(fn ($a) => ['action' => $a->action, 'stage' => $a->stage?->name, 'by' => $a->user?->name, 'remarks' => $a->remarks, 'at' => $a->created_at->toIso8601String()])->values()] : null,
             'can' => ['edit' => $list->isEditable() && $request->user()->can('graduation.manage', $list)],
-        ]]);
+        ])]);
     }
 
     private function listRow(GraduationList $l): array

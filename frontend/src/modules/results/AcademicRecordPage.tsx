@@ -113,7 +113,7 @@ export function StudentAcademicRecordPage() {
       <PageHeader title={`Academic record: ${d.student.name}`} description={`${d.student.matric_no} · ${d.student.programme}, ${d.student.level} level`} actions={<><StatusBadge status={d.student.status} /><Link className="text-sm text-brand" to={`/students/${d.student.id}`}>Student record</Link></>} />
       {amending && <div className="mb-6"><AmendForm key={amending.id} studentId={id!} course={amending} components={d.components?.[amending.id] ?? []} onDone={() => setAmending(null)} /></div>}
       <Record data={d} onAmend={can('results.amend') ? setAmending : undefined} />
-      <div className="mt-6"><GraduationAndTranscripts studentId={d.student.id} /></div>
+      <GraduationAndTranscripts studentId={d.student.id} />
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title="Amendments">
           {!d.amendments?.length ? <p className="text-sm text-muted">None.</p> : (

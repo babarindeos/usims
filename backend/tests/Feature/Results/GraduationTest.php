@@ -91,7 +91,7 @@ class GraduationTest extends ResultsTestCase
         $list = $this->actingAs($registry)->postJson('/api/v1/graduation-lists', ['session_id' => $this->session2026->id, 'faculty_id' => $this->units['college']->uuid, 'title' => '2026/2027 graduands, College of Sciences', 'award_date' => '2027-07-30'])
             ->assertCreated()->json('data');
         $this->postJson("/api/v1/graduation-lists/{$list['id']}/submit")->assertJsonValidationErrors('list');
-        $this->postJson("/api/v1/graduation-lists/{$list['id']}/candidates", ['candidates' => [$candidate['id']]])->assertOk()->assertJsonPath('data.classes.First Class', 1);
+        $this->postJson("/api/v1/graduation-lists/{$list['id']}/candidates", ['candidates' => [$candidate['id']]])->assertOk()->assertJsonPath('data.classes.First Class', 1)->assertJsonPath('data.candidates.0.id', $candidate['id']);
         $workflow = $this->postJson("/api/v1/graduation-lists/{$list['id']}/submit")->assertOk()->assertJsonPath('data.status', 'in_review')->json('data.workflow.id');
         $this->postJson("/api/v1/graduation-lists/{$list['id']}/candidates", ['candidates' => [$candidate['id']]])->assertJsonValidationErrors('list');
         $endorser = $this->userWith(['graduation.view', 'graduation.endorse'], $this->units['college']);

@@ -1,67 +1,98 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './app/auth'
 import { Spinner } from './design-system'
 import { AppShell } from './layout/AppShell'
-import { AcademicConfigPage } from './modules/academic/AcademicConfigPage'
-import { CourseDetailPage } from './modules/academic/CourseDetailPage'
-import { CoursesPage } from './modules/academic/CoursesPage'
-import { CurriculumPage } from './modules/academic/CurriculumPage'
-import { OfferingDetailPage } from './modules/academic/OfferingDetailPage'
-import { OfferingsPage } from './modules/academic/OfferingsPage'
-import { ProgrammeDetailPage } from './modules/academic/ProgrammeDetailPage'
-import { ProgrammesPage } from './modules/academic/ProgrammesPage'
-import { AdmissionConfigPage } from './modules/admissions/AdmissionConfigPage'
-import { AdmissionListDetailPage, AdmissionListsPage } from './modules/admissions/AdmissionListsPage'
-import { ApplicantHomePage } from './modules/admissions/ApplicantHomePage'
-import { ApplicationPage } from './modules/admissions/ApplicationPage'
-import { ApplicationReviewPage } from './modules/admissions/ApplicationReviewPage'
-import { ApplicationsPage } from './modules/admissions/ApplicationsPage'
-import { ClearancePage } from './modules/admissions/ClearancePage'
-import { ExerciseDetailPage } from './modules/admissions/ExerciseDetailPage'
-import { ExercisesPage } from './modules/admissions/ExercisesPage'
-import { OffersPage } from './modules/admissions/OffersPage'
-import { RegisterPage } from './modules/admissions/RegisterPage'
-import { FeeConfigPage } from './modules/finance/FeeConfigPage'
-import { FeeScheduleDetailPage } from './modules/finance/FeeScheduleDetailPage'
-import { FeeSchedulesPage } from './modules/finance/FeeSchedulesPage'
-import { FinanceDashboardPage } from './modules/finance/FinanceDashboardPage'
-import { InvoiceDetailPage } from './modules/finance/InvoiceDetailPage'
-import { InvoicesPage } from './modules/finance/InvoicesPage'
-import { MyFeesPage, MyInvoicePage, PaymentReturnPage } from './modules/finance/MyFeesPage'
-import { PaymentDetailPage, PaymentsPage, VerificationPage } from './modules/finance/PaymentsPage'
-import { ReceiptPage } from './modules/finance/ReceiptPage'
-import { ReconciliationPage } from './modules/finance/ReconciliationPage'
-import { RefundsPage } from './modules/finance/RefundsPage'
-import { MoodlePage } from './modules/integrations/MoodlePage'
-import { MyCoursesPage, RegistrationFormPage } from './modules/registration/MyCoursesPage'
-import { RegistrationDetailPage, RegistrationPoliciesPage, RegistrationsPage } from './modules/registration/RegistrationsPage'
-import { AuditLogPage } from './modules/audit/AuditLogPage'
 import { LoginPage } from './modules/auth/LoginPage'
 import { DashboardPage } from './modules/dashboard/DashboardPage'
-import { NotificationsPage } from './modules/dashboard/NotificationsPage'
-import { PersonsPage } from './modules/identity/PersonsPage'
-import { RolesPage } from './modules/identity/RolesPage'
-import { UserDetailPage } from './modules/identity/UserDetailPage'
-import { UsersPage } from './modules/identity/UsersPage'
-import { CalendarPage } from './modules/institution/CalendarPage'
-import { SessionsPage } from './modules/institution/SessionsPage'
-import { StructurePage } from './modules/institution/StructurePage'
-import { StudentDetailPage } from './modules/registry/StudentDetailPage'
-import { StudentsPage } from './modules/registry/StudentsPage'
-import { BrandingPage } from './modules/settings/BrandingPage'
-import { StaffDetailPage, StaffEventsPage } from './modules/staff/StaffDetailPage'
-import { StaffPage } from './modules/staff/StaffPage'
-import { AttendancePage, ExamsPage, MyExamsPage } from './modules/exams/ExamsPage'
-import { MyResultsPage, StudentAcademicRecordPage } from './modules/results/AcademicRecordPage'
-import { ResultsConfigPage } from './modules/results/ResultsConfigPage'
-import { AmendmentsPage, ResultSheetDetailPage, ResultSheetsPage, ScoreSheetPage, TeachingPage } from './modules/results/ResultsPages'
-import { AwardsPage, CandidateDetailPage, CandidatesPage, ClearanceQueuePage, GraduationListDetailPage, GraduationListsPage } from './modules/graduation/GraduationPages'
-import { GraduationConfigPage } from './modules/graduation/GraduationConfigPage'
-import { MyGraduationPage, TranscriptPage, VerifyTranscriptPage } from './modules/graduation/TranscriptPages'
-import { AlumniPage, AlumnusPage, MyAlumniPage } from './modules/alumni/AlumniPages'
-import { InstitutionDashboardPage, ReportPage, ReportsPage, SystemHealthPage } from './modules/reporting/ReportingPages'
-import { ApprovalDetailPage } from './modules/workflow/ApprovalDetailPage'
-import { ApprovalsPage } from './modules/workflow/ApprovalsPage'
+
+// Pages load on first visit so the first screen downloads only what it needs.
+const AcademicConfigPage = lazy(() => import('./modules/academic/AcademicConfigPage').then(m => ({ default: m.AcademicConfigPage })))
+const CourseDetailPage = lazy(() => import('./modules/academic/CourseDetailPage').then(m => ({ default: m.CourseDetailPage })))
+const CoursesPage = lazy(() => import('./modules/academic/CoursesPage').then(m => ({ default: m.CoursesPage })))
+const CurriculumPage = lazy(() => import('./modules/academic/CurriculumPage').then(m => ({ default: m.CurriculumPage })))
+const OfferingDetailPage = lazy(() => import('./modules/academic/OfferingDetailPage').then(m => ({ default: m.OfferingDetailPage })))
+const OfferingsPage = lazy(() => import('./modules/academic/OfferingsPage').then(m => ({ default: m.OfferingsPage })))
+const ProgrammeDetailPage = lazy(() => import('./modules/academic/ProgrammeDetailPage').then(m => ({ default: m.ProgrammeDetailPage })))
+const ProgrammesPage = lazy(() => import('./modules/academic/ProgrammesPage').then(m => ({ default: m.ProgrammesPage })))
+const AdmissionConfigPage = lazy(() => import('./modules/admissions/AdmissionConfigPage').then(m => ({ default: m.AdmissionConfigPage })))
+const AdmissionListDetailPage = lazy(() => import('./modules/admissions/AdmissionListsPage').then(m => ({ default: m.AdmissionListDetailPage })))
+const AdmissionListsPage = lazy(() => import('./modules/admissions/AdmissionListsPage').then(m => ({ default: m.AdmissionListsPage })))
+const ApplicantHomePage = lazy(() => import('./modules/admissions/ApplicantHomePage').then(m => ({ default: m.ApplicantHomePage })))
+const ApplicationPage = lazy(() => import('./modules/admissions/ApplicationPage').then(m => ({ default: m.ApplicationPage })))
+const ApplicationReviewPage = lazy(() => import('./modules/admissions/ApplicationReviewPage').then(m => ({ default: m.ApplicationReviewPage })))
+const ApplicationsPage = lazy(() => import('./modules/admissions/ApplicationsPage').then(m => ({ default: m.ApplicationsPage })))
+const ClearancePage = lazy(() => import('./modules/admissions/ClearancePage').then(m => ({ default: m.ClearancePage })))
+const ExerciseDetailPage = lazy(() => import('./modules/admissions/ExerciseDetailPage').then(m => ({ default: m.ExerciseDetailPage })))
+const ExercisesPage = lazy(() => import('./modules/admissions/ExercisesPage').then(m => ({ default: m.ExercisesPage })))
+const OffersPage = lazy(() => import('./modules/admissions/OffersPage').then(m => ({ default: m.OffersPage })))
+const RegisterPage = lazy(() => import('./modules/admissions/RegisterPage').then(m => ({ default: m.RegisterPage })))
+const FeeConfigPage = lazy(() => import('./modules/finance/FeeConfigPage').then(m => ({ default: m.FeeConfigPage })))
+const FeeScheduleDetailPage = lazy(() => import('./modules/finance/FeeScheduleDetailPage').then(m => ({ default: m.FeeScheduleDetailPage })))
+const FeeSchedulesPage = lazy(() => import('./modules/finance/FeeSchedulesPage').then(m => ({ default: m.FeeSchedulesPage })))
+const FinanceDashboardPage = lazy(() => import('./modules/finance/FinanceDashboardPage').then(m => ({ default: m.FinanceDashboardPage })))
+const InvoiceDetailPage = lazy(() => import('./modules/finance/InvoiceDetailPage').then(m => ({ default: m.InvoiceDetailPage })))
+const InvoicesPage = lazy(() => import('./modules/finance/InvoicesPage').then(m => ({ default: m.InvoicesPage })))
+const MyFeesPage = lazy(() => import('./modules/finance/MyFeesPage').then(m => ({ default: m.MyFeesPage })))
+const MyInvoicePage = lazy(() => import('./modules/finance/MyFeesPage').then(m => ({ default: m.MyInvoicePage })))
+const PaymentReturnPage = lazy(() => import('./modules/finance/MyFeesPage').then(m => ({ default: m.PaymentReturnPage })))
+const PaymentDetailPage = lazy(() => import('./modules/finance/PaymentsPage').then(m => ({ default: m.PaymentDetailPage })))
+const PaymentsPage = lazy(() => import('./modules/finance/PaymentsPage').then(m => ({ default: m.PaymentsPage })))
+const VerificationPage = lazy(() => import('./modules/finance/PaymentsPage').then(m => ({ default: m.VerificationPage })))
+const ReceiptPage = lazy(() => import('./modules/finance/ReceiptPage').then(m => ({ default: m.ReceiptPage })))
+const ReconciliationPage = lazy(() => import('./modules/finance/ReconciliationPage').then(m => ({ default: m.ReconciliationPage })))
+const RefundsPage = lazy(() => import('./modules/finance/RefundsPage').then(m => ({ default: m.RefundsPage })))
+const MoodlePage = lazy(() => import('./modules/integrations/MoodlePage').then(m => ({ default: m.MoodlePage })))
+const MyCoursesPage = lazy(() => import('./modules/registration/MyCoursesPage').then(m => ({ default: m.MyCoursesPage })))
+const RegistrationFormPage = lazy(() => import('./modules/registration/MyCoursesPage').then(m => ({ default: m.RegistrationFormPage })))
+const RegistrationDetailPage = lazy(() => import('./modules/registration/RegistrationsPage').then(m => ({ default: m.RegistrationDetailPage })))
+const RegistrationPoliciesPage = lazy(() => import('./modules/registration/RegistrationsPage').then(m => ({ default: m.RegistrationPoliciesPage })))
+const RegistrationsPage = lazy(() => import('./modules/registration/RegistrationsPage').then(m => ({ default: m.RegistrationsPage })))
+const AuditLogPage = lazy(() => import('./modules/audit/AuditLogPage').then(m => ({ default: m.AuditLogPage })))
+const NotificationsPage = lazy(() => import('./modules/dashboard/NotificationsPage').then(m => ({ default: m.NotificationsPage })))
+const PersonsPage = lazy(() => import('./modules/identity/PersonsPage').then(m => ({ default: m.PersonsPage })))
+const RolesPage = lazy(() => import('./modules/identity/RolesPage').then(m => ({ default: m.RolesPage })))
+const UserDetailPage = lazy(() => import('./modules/identity/UserDetailPage').then(m => ({ default: m.UserDetailPage })))
+const UsersPage = lazy(() => import('./modules/identity/UsersPage').then(m => ({ default: m.UsersPage })))
+const CalendarPage = lazy(() => import('./modules/institution/CalendarPage').then(m => ({ default: m.CalendarPage })))
+const SessionsPage = lazy(() => import('./modules/institution/SessionsPage').then(m => ({ default: m.SessionsPage })))
+const StructurePage = lazy(() => import('./modules/institution/StructurePage').then(m => ({ default: m.StructurePage })))
+const StudentDetailPage = lazy(() => import('./modules/registry/StudentDetailPage').then(m => ({ default: m.StudentDetailPage })))
+const StudentsPage = lazy(() => import('./modules/registry/StudentsPage').then(m => ({ default: m.StudentsPage })))
+const BrandingPage = lazy(() => import('./modules/settings/BrandingPage').then(m => ({ default: m.BrandingPage })))
+const StaffDetailPage = lazy(() => import('./modules/staff/StaffDetailPage').then(m => ({ default: m.StaffDetailPage })))
+const StaffEventsPage = lazy(() => import('./modules/staff/StaffDetailPage').then(m => ({ default: m.StaffEventsPage })))
+const StaffPage = lazy(() => import('./modules/staff/StaffPage').then(m => ({ default: m.StaffPage })))
+const AttendancePage = lazy(() => import('./modules/exams/ExamsPage').then(m => ({ default: m.AttendancePage })))
+const ExamsPage = lazy(() => import('./modules/exams/ExamsPage').then(m => ({ default: m.ExamsPage })))
+const MyExamsPage = lazy(() => import('./modules/exams/ExamsPage').then(m => ({ default: m.MyExamsPage })))
+const MyResultsPage = lazy(() => import('./modules/results/AcademicRecordPage').then(m => ({ default: m.MyResultsPage })))
+const StudentAcademicRecordPage = lazy(() => import('./modules/results/AcademicRecordPage').then(m => ({ default: m.StudentAcademicRecordPage })))
+const ResultsConfigPage = lazy(() => import('./modules/results/ResultsConfigPage').then(m => ({ default: m.ResultsConfigPage })))
+const AmendmentsPage = lazy(() => import('./modules/results/ResultsPages').then(m => ({ default: m.AmendmentsPage })))
+const ResultSheetDetailPage = lazy(() => import('./modules/results/ResultsPages').then(m => ({ default: m.ResultSheetDetailPage })))
+const ResultSheetsPage = lazy(() => import('./modules/results/ResultsPages').then(m => ({ default: m.ResultSheetsPage })))
+const ScoreSheetPage = lazy(() => import('./modules/results/ResultsPages').then(m => ({ default: m.ScoreSheetPage })))
+const TeachingPage = lazy(() => import('./modules/results/ResultsPages').then(m => ({ default: m.TeachingPage })))
+const AwardsPage = lazy(() => import('./modules/graduation/GraduationPages').then(m => ({ default: m.AwardsPage })))
+const CandidateDetailPage = lazy(() => import('./modules/graduation/GraduationPages').then(m => ({ default: m.CandidateDetailPage })))
+const CandidatesPage = lazy(() => import('./modules/graduation/GraduationPages').then(m => ({ default: m.CandidatesPage })))
+const ClearanceQueuePage = lazy(() => import('./modules/graduation/GraduationPages').then(m => ({ default: m.ClearanceQueuePage })))
+const GraduationListDetailPage = lazy(() => import('./modules/graduation/GraduationPages').then(m => ({ default: m.GraduationListDetailPage })))
+const GraduationListsPage = lazy(() => import('./modules/graduation/GraduationPages').then(m => ({ default: m.GraduationListsPage })))
+const GraduationConfigPage = lazy(() => import('./modules/graduation/GraduationConfigPage').then(m => ({ default: m.GraduationConfigPage })))
+const MyGraduationPage = lazy(() => import('./modules/graduation/TranscriptPages').then(m => ({ default: m.MyGraduationPage })))
+const TranscriptPage = lazy(() => import('./modules/graduation/TranscriptPages').then(m => ({ default: m.TranscriptPage })))
+const VerifyTranscriptPage = lazy(() => import('./modules/graduation/TranscriptPages').then(m => ({ default: m.VerifyTranscriptPage })))
+const AlumniPage = lazy(() => import('./modules/alumni/AlumniPages').then(m => ({ default: m.AlumniPage })))
+const AlumnusPage = lazy(() => import('./modules/alumni/AlumniPages').then(m => ({ default: m.AlumnusPage })))
+const MyAlumniPage = lazy(() => import('./modules/alumni/AlumniPages').then(m => ({ default: m.MyAlumniPage })))
+const InstitutionDashboardPage = lazy(() => import('./modules/reporting/ReportingPages').then(m => ({ default: m.InstitutionDashboardPage })))
+const ReportPage = lazy(() => import('./modules/reporting/ReportingPages').then(m => ({ default: m.ReportPage })))
+const ReportsPage = lazy(() => import('./modules/reporting/ReportingPages').then(m => ({ default: m.ReportsPage })))
+const SystemHealthPage = lazy(() => import('./modules/reporting/ReportingPages').then(m => ({ default: m.SystemHealthPage })))
+const ApprovalDetailPage = lazy(() => import('./modules/workflow/ApprovalDetailPage').then(m => ({ default: m.ApprovalDetailPage })))
+const ApprovalsPage = lazy(() => import('./modules/workflow/ApprovalsPage').then(m => ({ default: m.ApprovalsPage })))
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
@@ -78,6 +109,7 @@ function Home() {
 
 export default function App() {
   return (
+    <Suspense fallback={<div className="flex h-full items-center justify-center"><Spinner /></div>}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -173,5 +205,6 @@ export default function App() {
         <Route path="*" element={<p className="text-sm text-muted">Page not found.</p>} />
       </Route>
     </Routes>
+    </Suspense>
   )
 }

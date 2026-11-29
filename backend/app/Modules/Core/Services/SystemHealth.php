@@ -37,9 +37,9 @@ class SystemHealth
         if (! $this->databaseUp()) {
             return $this->check('Database', 'fail', 'The database cannot be reached.');
         }
-        $pending = DB::table('migrations')->count();
+        $applied = DB::table('migrations')->count();
 
-        return $this->check('Database', 'ok', "Connected ({$pending} migrations applied).");
+        return $this->check('Database', 'ok', "Connected ({$applied} migrations applied).");
     }
 
     private function queue(): array

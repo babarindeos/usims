@@ -7,6 +7,7 @@ import { LoginPage } from './modules/auth/LoginPage'
 import { DashboardPage } from './modules/dashboard/DashboardPage'
 
 // Pages load on first visit so the first screen downloads only what it needs.
+const ApprovalChainsPage = lazy(() => import('./modules/workflow/ApprovalChainsPage').then(m => ({ default: m.ApprovalChainsPage })))
 const NotificationTemplatesPage = lazy(() => import('./modules/settings/NotificationTemplatesPage').then(m => ({ default: m.NotificationTemplatesPage })))
 const ForgotPasswordPage = lazy(() => import('./modules/auth/PasswordResetPages').then(m => ({ default: m.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('./modules/auth/PasswordResetPages').then(m => ({ default: m.ResetPasswordPage })))
@@ -207,6 +208,7 @@ export default function App() {
         <Route path="audit" element={<AuditLogPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="settings/messages" element={<NotificationTemplatesPage />} />
+        <Route path="settings/approvals" element={<ApprovalChainsPage />} />
         <Route path="settings/branding" element={<BrandingPage />} />
         <Route path="*" element={<p className="text-sm text-muted">Page not found.</p>} />
       </Route>

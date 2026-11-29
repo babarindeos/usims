@@ -13,8 +13,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** The course catalogue is readable by every signed-in user; the owning department maintains it. */
 class CourseController extends Controller
@@ -55,6 +57,10 @@ class CourseController extends Controller
     {
         Gate::authorize('courses.manage', $course);
         $data = $request->safe()->except('org_unit_id');
+        // Results, registrations and transcripts show the course code, so it is fixed once the course has been offered.
+        if (isset($data['code']) && $data['code'] !== $course->code && DB::table('course_offerings')->where('course_id', $course->id)->exists()) {
+            throw ValidationException::withMessages(['code' => 'This course has been offered, so its code can no longer change. Create a new course instead.']);
+        }
         if ($request->has('org_unit_id')) {
             $unit = Uuid::find(OrgUnit::class, $request->validated('org_unit_id'));
             Gate::authorize('courses.manage', $unit);

@@ -9,10 +9,13 @@ use App\Modules\Admissions\Models\DocumentType;
 use App\Modules\Admissions\Models\ExamBody;
 use App\Modules\Admissions\Models\OlevelSubject;
 use App\Modules\Admissions\Services\OfferService;
+use App\Modules\Institution\Models\AcademicSession;
 use App\Modules\Institution\Models\OrgUnit;
 use App\Modules\Institution\Models\Setting;
+use App\Modules\Programmes\Models\Programme;
 use App\Modules\Programmes\Models\ProgrammeCategory;
 use App\Modules\Registry\Models\MatricFormat;
+use App\Modules\Registry\Services\MatricNumberService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +27,23 @@ use Illuminate\Validation\Rule;
 class AdmissionConfigController extends Controller
 {
     public const KINDS = ['categories', 'exam-bodies', 'subjects', 'document-types', 'clearance-units', 'matric-formats'];
+
+    /** Preview the next matriculation number for a programme and category, with a draft format or the one in force. Nothing is reserved. */
+    public function previewMatric(Request $request, MatricNumberService $matric): JsonResponse
+    {
+        Gate::authorize('admissions.configure');
+        $data = $request->validate([
+            'programme_id' => ['required', 'string', 'exists:programmes,uuid'], 'category' => ['required', 'string', 'exists:admission_categories,code'],
+            'session_id' => ['required', 'integer', 'exists:academic_sessions,id'], 'entry_level' => ['required', 'integer', 'between:100,900', 'multiple_of:100'],
+            'format' => ['nullable', 'string', 'max:100'],
+        ]);
+        $programme = Programme::where('uuid', $data['programme_id'])->firstOrFail();
+        $category = AdmissionCategory::where('code', $data['category'])->firstOrFail();
+        $format = $data['format'] ?? $matric->formatForProgramme($programme, $category);
+
+        return response()->json(['data' => $matric->sample($format, $matric->tokensFor($programme, $category, AcademicSession::findOrFail($data['session_id']), $data['entry_level']))
+            + ['in_force' => ! isset($data['format'])]]);
+    }
 
     public function index(Request $request, string $kind): JsonResponse
     {

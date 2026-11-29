@@ -7,6 +7,9 @@ import { LoginPage } from './modules/auth/LoginPage'
 import { DashboardPage } from './modules/dashboard/DashboardPage'
 
 // Pages load on first visit so the first screen downloads only what it needs.
+const NotificationTemplatesPage = lazy(() => import('./modules/settings/NotificationTemplatesPage').then(m => ({ default: m.NotificationTemplatesPage })))
+const ForgotPasswordPage = lazy(() => import('./modules/auth/PasswordResetPages').then(m => ({ default: m.ForgotPasswordPage })))
+const ResetPasswordPage = lazy(() => import('./modules/auth/PasswordResetPages').then(m => ({ default: m.ResetPasswordPage })))
 const AcademicConfigPage = lazy(() => import('./modules/academic/AcademicConfigPage').then(m => ({ default: m.AcademicConfigPage })))
 const CourseDetailPage = lazy(() => import('./modules/academic/CourseDetailPage').then(m => ({ default: m.CourseDetailPage })))
 const CoursesPage = lazy(() => import('./modules/academic/CoursesPage').then(m => ({ default: m.CoursesPage })))
@@ -113,6 +116,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify" element={<VerifyTranscriptPage />} />
       <Route path="/verify/:code" element={<VerifyTranscriptPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
@@ -201,6 +206,7 @@ export default function App() {
         <Route path="roles" element={<RolesPage />} />
         <Route path="audit" element={<AuditLogPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="settings/messages" element={<NotificationTemplatesPage />} />
         <Route path="settings/branding" element={<BrandingPage />} />
         <Route path="*" element={<p className="text-sm text-muted">Page not found.</p>} />
       </Route>

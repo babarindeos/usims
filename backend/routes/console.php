@@ -9,6 +9,7 @@ use App\Modules\Finance\Services\InvoiceService;
 use App\Modules\Finance\Services\PaymentService;
 use App\Modules\Lms\Services\LmsReconciler;
 use App\Modules\Lms\Services\LmsSyncProcessor;
+use App\Modules\Workflow\Services\WorkflowReminders;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -38,6 +39,10 @@ Schedule::command('lms:sync')->everyMinute()->withoutOverlapping();
 // Safety net: queue anything official that Moodle was never told about.
 Artisan::command('lms:reconcile', fn () => $this->info(json_encode(app(LmsReconciler::class)->run())))->purpose('Queue missing Moodle courses and enrolments');
 Schedule::command('lms:reconcile')->hourly()->withoutOverlapping();
+
+// Approvals past their stage's due time: remind whoever can decide, then daily while overdue.
+Artisan::command('workflow:remind', fn () => $this->info(json_encode(app(WorkflowReminders::class)->sendOverdue())))->purpose('Remind approvers of overdue approvals');
+Schedule::command('workflow:remind')->hourlyAt(15)->withoutOverlapping();
 
 // Lets the health check confirm the scheduler is running.
 Schedule::call(fn () => Cache::put(SystemHealth::HEARTBEAT_KEY, now(), now()->addHour()))->everyMinute()->name('usims:heartbeat');

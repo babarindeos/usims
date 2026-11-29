@@ -34,16 +34,20 @@ export function ProgrammesPage() {
   )
 }
 
-function ProgrammeForm() {
+/** Creates a programme, or edits one when `initial` is given. */
+export function ProgrammeForm({ initial, onDone }: { initial?: Programme; onDone?: () => void }) {
   const navigate = useNavigate()
   const units = useAcademicUnits()
   const awards = useConfig('award-types')
   const categories = useConfig('programme-categories')
   const modes = useConfig('study-modes')
-  const create = useMutate<Record<string, unknown>, { data: Programme }>('POST', '/programmes', [['programmes']])
-  const [form, setForm] = useState({ code: '', name: '', org_unit_id: '', award_type: '', category: '', duration_years: 4, min_duration_years: 4, max_duration_years: 6, capacity: '' })
-  const [selectedModes, setSelectedModes] = useState<string[]>(['FT'])
-  const [levels, setLevels] = useState<number[]>([100])
+  const create = useMutate<Record<string, unknown>, { data: Programme }>(initial ? 'PATCH' : 'POST', initial ? `/programmes/${initial.id}` : '/programmes', [['programmes']])
+  const [form, setForm] = useState(initial ? {
+    code: initial.code, name: initial.name, org_unit_id: initial.department?.id ?? '', award_type: initial.award_type?.code ?? '', category: initial.category?.code ?? '',
+    duration_years: initial.duration_years, min_duration_years: initial.min_duration_years, max_duration_years: initial.max_duration_years, capacity: initial.capacity === null ? '' : String(initial.capacity),
+  } : { code: '', name: '', org_unit_id: '', award_type: '', category: '', duration_years: 4, min_duration_years: 4, max_duration_years: 6, capacity: '' })
+  const [selectedModes, setSelectedModes] = useState<string[]>(initial?.study_modes?.map(m => m.code) ?? ['FT'])
+  const [levels, setLevels] = useState<number[]>(initial?.entry_levels ?? [100])
   const err = create.error instanceof ApiError ? create.error : null
   const set = (k: string, v: string | number) => setForm({ ...form, [k]: v })
 
@@ -52,11 +56,11 @@ function ProgrammeForm() {
     create.mutate({
       ...form, capacity: form.capacity === '' ? null : Number(form.capacity),
       study_modes: selectedModes.map(code => ({ code })), entry_levels: levels,
-    }, { onSuccess: r => navigate(`/academic/programmes/${r.data.id}`) })
+    }, { onSuccess: r => (initial ? onDone?.() : navigate(`/academic/programmes/${r.data.id}`)) })
   }
 
   return (
-    <Card title="New programme" className="mb-6">
+    <Card title={initial ? 'Edit programme' : 'New programme'} className="mb-6">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-4">
         <TextField label="Code" value={form.code} onChange={e => set('code', e.target.value.toUpperCase())} placeholder="BSC-CSC" required error={err?.fieldError('code')} />
         <TextField label="Name" value={form.name} onChange={e => set('name', e.target.value)} required className="sm:col-span-3" error={err?.fieldError('name')} />
@@ -98,7 +102,8 @@ function ProgrammeForm() {
             ))}
           </div>
         </fieldset>
-        <div className="sm:col-span-4"><Button type="submit" busy={create.isPending}>Create programme</Button></div>
+        {err && !err.problem.errors && <p className="text-sm text-bad sm:col-span-4">{err.message}</p>}
+        <div className="flex gap-2 sm:col-span-4"><Button type="submit" busy={create.isPending}>{initial ? 'Save changes' : 'Create programme'}</Button>{onDone && <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>}</div>
       </form>
     </Card>
   )

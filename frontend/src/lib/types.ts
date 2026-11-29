@@ -87,6 +87,7 @@ export type WorkflowItem = {
   current_stage: { code: string; name: string } | null
   initiated_by: { name: string } | null
   due_at: string | null
+  escalated_at?: string | null
   created_at: string
   actions?: { reference: string; action: string; stage: string | null; user: string | null; role: string | null; remarks: string | null; at: string }[]
 }

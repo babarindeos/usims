@@ -14,7 +14,7 @@ export function ApprovalsPage() {
     { key: 'unit', header: 'Unit', render: (i: WorkflowItem) => i.org_unit?.name ?? '—' },
     { key: 'stage', header: 'Stage', render: (i: WorkflowItem) => i.current_stage?.name ?? '—' },
     { key: 'status', header: 'Status', render: (i: WorkflowItem) => <StatusBadge status={i.status} /> },
-    { key: 'due', header: 'Due', render: (i: WorkflowItem) => formatDate(i.due_at) },
+    { key: 'due', header: 'Due', render: (i: WorkflowItem) => <>{formatDate(i.due_at)}{i.escalated_at && <span className="ml-2 text-xs text-warn">Escalated</span>}</> },
   ]
 
   return (

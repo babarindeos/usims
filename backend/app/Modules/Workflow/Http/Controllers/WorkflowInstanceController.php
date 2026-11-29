@@ -36,7 +36,8 @@ class WorkflowInstanceController extends Controller
         $instance->load(['definition.stages', 'currentStage', 'orgUnit', 'initiator', 'actions.user', 'actions.stage']);
         $user = $request->user();
         $canSee = $instance->initiated_by === $user->id
-            || $instance->definition->stages->contains(fn ($s) => $this->access->allows($user, $s->permission_code, $instance));
+            || $instance->definition->stages->contains(fn ($s) => $this->access->allows($user, $s->permission_code, $instance))
+            || $this->engine->deciding($user, $instance) !== null;
         abort_unless($canSee, 403);
 
         return new WorkflowInstanceResource($instance);

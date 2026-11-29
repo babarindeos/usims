@@ -44,6 +44,10 @@ class OfferingTest extends AcademicTestCase
         $this->postJson('/api/v1/offerings', $payload)->assertCreated()->assertJsonPath('data.status', 'draft');
         $this->postJson('/api/v1/offerings', $payload)->assertUnprocessable()->assertJsonValidationErrors('course_id');
         $this->postJson('/api/v1/offerings', $payload + ['group_code' => 'b'])->assertCreated()->assertJsonPath('data.group_code', 'B');
+
+        // Once offered, a course keeps its code; other details can still be corrected.
+        $this->patchJson("/api/v1/courses/{$course->uuid}", ['code' => 'CSC 111'])->assertJsonValidationErrors('code');
+        $this->patchJson("/api/v1/courses/{$course->uuid}", ['code' => 'CSC 101', 'title' => 'Introduction to Computing'])->assertOk()->assertJsonPath('data.title', 'Introduction to Computing');
     }
 
     public function test_publishing_sets_the_lms_short_name_from_policy(): void

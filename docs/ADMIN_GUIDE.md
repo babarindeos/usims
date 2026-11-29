@@ -16,6 +16,13 @@ Screen names are as they appear in the sidebar.
 - **Message templates**: wording of every email and in-app notice. Placeholders such as
   `{{ name }}` are listed under each template; unknown placeholders are refused. Messages marked
   "always sent" (password reset, email verification, admission offers) cannot be switched off.
+- **Approval chains**: every approval process (admission lists, fee schedules, registrations, result
+  sheets, curricula, graduating lists, staff events and others) with its stages. For each stage,
+  choose who decides (a permission; the screen shows which roles hold it), how many hours it has
+  before reminders start, and optionally who it escalates to and after how many more hours. An
+  escalated stage can be decided by either group; the escalation is recorded on the approval.
+  **Change** saves a new version and retires the old one; approvals already under way keep the
+  stages they started with. Retiring a chain without a replacement stops new submissions for it.
 - Single sign-on and Moodle are configured through the server environment
   (`docs/INTEGRATIONS_SETUP.md`); their screens show whether they are configured.
 
@@ -43,7 +50,7 @@ Screen names are as they appear in the sidebar.
   clearance offices mapped to org units, matriculation number formats (per programme or category), letter wording.
 - **Admission exercises**: per session and category, with programmes, capacity, entry rules,
   application and acceptance fees, and required documents.
-- Approval chains for admission lists are workflow definitions (seeded; adjustable by ICT).
+- Approval chains for admission lists are set under **Approval chains** (see section 1).
 
 ## 5. Fees (Bursary)
 
@@ -81,7 +88,7 @@ Screen names are as they appear in the sidebar.
   - *Number formats*: award, certificate and alumni numbers from the tokens `{YEAR}`, `{SESSION}`,
     `{PROG}` (not for alumni) and one `{SEQ:n}`. The running number restarts for each distinct
     prefix. Numbers already issued never change.
-- The graduating list approval chain (faculty board, then senate) is a workflow definition.
+- The graduating list approval chain (faculty board, then senate) is under **Approval chains**.
 
 ## 9. HR (HR)
 

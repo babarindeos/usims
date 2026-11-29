@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Registration;
 
+use App\Modules\Identity\Models\Person;
+use App\Modules\Institution\Models\OrgUnit;
 use App\Modules\Institution\Models\Setting;
 use App\Modules\Lms\Models\LmsCourseMap;
 use App\Modules\Lms\Models\LmsEnrolment;
@@ -10,6 +12,8 @@ use App\Modules\Lms\Models\LmsUserMap;
 use App\Modules\Lms\Services\LmsSyncProcessor;
 use App\Modules\Registration\Models\CourseRegistration;
 use App\Modules\Registry\Models\Student;
+use App\Modules\Staff\Models\Staff;
+use App\Modules\Staff\Services\StaffService;
 use App\Modules\Workflow\Models\WorkflowInstance;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -57,6 +61,12 @@ class MoodleSyncTest extends RegistrationTestCase
                 })(),
                 'enrol_manual_unenrol_users' => (function () use ($p) {
                     unset($this->moodle['enrolments']["{$p['enrolments'][0]['userid']}:{$p['enrolments'][0]['courseid']}"]);
+
+                    return null;
+                })(),
+                'core_user_update_users' => (function () use ($p) {
+                    $u = $p['users'][0];
+                    $this->moodle['users'][$u['id']] = $u + ($this->moodle['users'][$u['id']] ?? []);
 
                     return null;
                 })(),
@@ -184,5 +194,30 @@ class MoodleSyncTest extends RegistrationTestCase
         $this->actingAs($this->userWith(['integrations.manage']))->patchJson('/api/v1/integrations/moodle/settings', ['lms_drop_action' => 'unenrol'])
             ->assertOk()->assertJsonPath('data.lms_drop_action', 'unenrol');
         $this->actingAs($this->userWith([]))->getJson('/api/v1/integrations/moodle')->assertForbidden();
+    }
+
+    public function test_staff_exit_suspends_their_moodle_account_and_return_reinstates_it(): void
+    {
+        $this->fakeMoodle();
+        $person = Person::create(['surname' => 'Leaver', 'first_name' => 'Test', 'person_no' => 'PER-LV1', 'email' => 'leaver@example.test']);
+        $staff = Staff::create(['person_id' => $person->id, 'staff_no' => 'SP-LV1', 'org_unit_id' => OrgUnit::value('id'), 'category' => 'academic', 'employment_status' => 'active', 'source' => 'manual']);
+        $id = app(LmsSyncProcessor::class)->provision($person, 'staff')['moodle_user_id'];
+
+        $service = app(StaffService::class);
+        $service->update($staff, ['employment_status' => 'exited', 'exited_on' => now()->toDateString(), 'exit_reason' => 'Resigned'], 'Resigned');
+        app(LmsSyncProcessor::class)->sweep();
+        $this->assertSame(1, (int) $this->moodle['users'][$id]['suspended']);
+        $this->assertTrue((bool) LmsUserMap::where('person_id', $person->id)->value('suspended'));
+
+        $service->update($staff->fresh(), ['employment_status' => 'active'], 'Re-engaged');
+        app(LmsSyncProcessor::class)->sweep();
+        $this->assertSame(0, (int) $this->moodle['users'][$id]['suspended']);
+        $this->assertSame(2, LmsSyncEvent::where('type', 'user.suspend')->where('status', 'succeeded')->count());
+
+        // Someone who never had a Moodle account gets none from leaving and returning.
+        $other = Staff::create(['person_id' => Person::create(['surname' => 'Other', 'first_name' => 'Test', 'person_no' => 'PER-LV2'])->id, 'staff_no' => 'SP-LV2', 'org_unit_id' => OrgUnit::value('id'), 'category' => 'academic', 'employment_status' => 'exited', 'source' => 'manual']);
+        $service->update($other, ['employment_status' => 'active'], 'Re-engaged');
+        app(LmsSyncProcessor::class)->sweep();
+        $this->assertCount(1, $this->moodle['users']);
     }
 }

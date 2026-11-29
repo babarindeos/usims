@@ -5,6 +5,7 @@ import { Button, Card, ErrorNotice, PageHeader, SelectField, Spinner, StatusBadg
 import { api } from '../../lib/api'
 import type { Course } from '../../lib/types'
 import { useMutate } from '../../lib/useMutate'
+import { CourseForm } from './CoursesPage'
 import { CourseSearch } from './CourseSearch'
 import { label } from './shared'
 
@@ -15,6 +16,7 @@ export function CourseDetailPage() {
   const add = useMutate<{ course_id: string; type: string; requirement: string }>('POST', `/courses/${id}/requisites`, [['courses', id]])
   const remove = useMutate<number>('DELETE', rid => `/courses/${id}/requisites/${rid}`, [['courses', id]])
   const [type, setType] = useState<'prerequisite' | 'corequisite'>('prerequisite')
+  const [editing, setEditing] = useState(false)
 
   if (course.isLoading) return <Spinner />
   const c = course.data
@@ -24,11 +26,15 @@ export function CourseDetailPage() {
     <>
       <PageHeader title={`${c.code} · ${c.title}`} description={c.department?.name}
         actions={c.can_manage && (
-          <Button variant="secondary" busy={update.isPending} onClick={() => update.mutate({ status: c.status === 'active' ? 'retired' : 'active' })}>
-            {c.status === 'active' ? 'Retire course' : 'Reactivate course'}
-          </Button>
+          <div className="flex gap-2">
+            {!editing && <Button variant="secondary" onClick={() => setEditing(true)}>Edit details</Button>}
+            <Button variant="secondary" busy={update.isPending} onClick={() => update.mutate({ status: c.status === 'active' ? 'retired' : 'active' })}>
+              {c.status === 'active' ? 'Retire course' : 'Reactivate course'}
+            </Button>
+          </div>
         )} />
       <ErrorNotice error={update.error} />
+      {editing && <CourseForm key={c.id} initial={c} onDone={() => setEditing(false)} />}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Details">
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">

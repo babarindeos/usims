@@ -110,7 +110,8 @@ class WorkflowEngine
             if ($from !== WorkflowInstance::IN_PROGRESS || ! $stage) {
                 throw new WorkflowException('This approval is not waiting for a decision.');
             }
-            if (! $this->access->allows($user, $stage->permission_code, $instance)) {
+            $permission = $this->deciding($user, $instance);
+            if (! $permission) {
                 throw new WorkflowException('You are not authorised to act at the '.$stage->name.' stage.', 403);
             }
             if ($instance->initiated_by === $user->id && ! $instance->definition->allow_self_approval) {
@@ -124,13 +125,14 @@ class WorkflowEngine
             }
 
             $outcome = null;
-            $role = $this->access->roleUsed($user, $stage->permission_code, $instance);
+            $role = $this->access->roleUsed($user, $permission, $instance);
 
             if ($action === 'approve') {
                 $next = $this->nextStage($stage);
                 if ($next) {
                     $instance->current_stage_id = $next->id;
                     $instance->due_at = $next->due_in_hours ? now()->addHours($next->due_in_hours) : null;
+                    $instance->escalated_at = null;
                 } else {
                     $instance->status = $outcome = WorkflowInstance::APPROVED;
                     $instance->completed_at = now();
@@ -140,6 +142,7 @@ class WorkflowEngine
                 $instance->completed_at = now();
             } else {
                 $instance->status = WorkflowInstance::RETURNED;
+                $instance->escalated_at = null;
             }
 
             $instance->save();
@@ -156,14 +159,35 @@ class WorkflowEngine
 
         return WorkflowInstance::query()
             ->where('status', WorkflowInstance::IN_PROGRESS)
-            ->whereHas('currentStage', fn ($q) => $q->whereIn('permission_code', $codes))
+            ->where(fn ($w) => $w->whereHas('currentStage', fn ($q) => $q->whereIn('permission_code', $codes))
+                ->orWhere(fn ($e) => $e->whereNotNull('escalated_at')->whereHas('currentStage', fn ($q) => $q->whereIn('escalation_permission_code', $codes))))
             ->with(['currentStage', 'definition', 'orgUnit', 'initiator'])
             ->orderBy('due_at')->orderBy('id')
             ->limit(500)
             ->get()
             ->filter(fn (WorkflowInstance $i) => $i->initiated_by !== $user->id || $i->definition->allow_self_approval)
-            ->filter(fn (WorkflowInstance $i) => $this->access->allows($user, $i->currentStage->permission_code, $i))
+            ->filter(fn (WorkflowInstance $i) => $this->deciding($user, $i) !== null)
             ->values();
+    }
+
+    /**
+     * The permission that lets the user decide at the instance's current stage: the stage's own, or,
+     * once the stage has escalated, its fallback. Null when the user may not decide.
+     */
+    public function deciding(User $user, WorkflowInstance $instance): ?string
+    {
+        $stage = $instance->currentStage;
+        if (! $stage) {
+            return null;
+        }
+        if ($this->access->allows($user, $stage->permission_code, $instance)) {
+            return $stage->permission_code;
+        }
+        if ($instance->escalated_at && $stage->escalation_permission_code && $this->access->allows($user, $stage->escalation_permission_code, $instance)) {
+            return $stage->escalation_permission_code;
+        }
+
+        return null;
     }
 
     private function nextStage(WorkflowStage $stage): ?WorkflowStage

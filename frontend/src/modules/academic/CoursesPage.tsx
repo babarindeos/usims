@@ -60,10 +60,14 @@ export function CoursesPage() {
   )
 }
 
-function CourseForm({ onDone }: { onDone: () => void }) {
+/** Creates a course, or edits one when `initial` is given. */
+export function CourseForm({ initial, onDone }: { initial?: Course; onDone: () => void }) {
   const units = useAcademicUnits()
-  const create = useMutate<Record<string, unknown>>('POST', '/courses', [['courses']])
-  const [form, setForm] = useState({ code: '', title: '', credit_units: 3, level: 100, semester_sequence: '1', org_unit_id: '', course_type: 'departmental', has_practical: false })
+  const create = useMutate<Record<string, unknown>>(initial ? 'PATCH' : 'POST', initial ? `/courses/${initial.id}` : '/courses', [['courses']])
+  const [form, setForm] = useState(initial ? {
+    code: initial.code, title: initial.title, credit_units: initial.credit_units, level: initial.level, semester_sequence: initial.semester_sequence === null ? '' : String(initial.semester_sequence),
+    org_unit_id: initial.department?.id ?? '', course_type: initial.course_type, has_practical: initial.has_practical,
+  } : { code: '', title: '', credit_units: 3, level: 100, semester_sequence: '1', org_unit_id: '', course_type: 'departmental', has_practical: false })
   const err = create.error instanceof ApiError ? create.error : null
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -71,7 +75,7 @@ function CourseForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Card title="New course" className="mb-6">
+    <Card title={initial ? 'Edit course' : 'New course'} className="mb-6">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-4">
         <TextField label="Code" placeholder="CSC 301" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} required error={err?.fieldError('code')} />
         <TextField label="Title" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required className="sm:col-span-3" error={err?.fieldError('title')} />
@@ -90,7 +94,7 @@ function CourseForm({ onDone }: { onDone: () => void }) {
           {units.data?.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
         </SelectField>
         <label className="flex items-center gap-2 self-end pb-2 text-sm"><input type="checkbox" checked={form.has_practical} onChange={e => setForm({ ...form, has_practical: e.target.checked })} />Has a practical component</label>
-        <div className="self-end"><Button type="submit" busy={create.isPending}>Create course</Button></div>
+        <div className="flex gap-2 self-end"><Button type="submit" busy={create.isPending}>{initial ? 'Save changes' : 'Create course'}</Button>{initial && <Button type="button" variant="ghost" onClick={onDone}>Cancel</Button>}</div>
         {err && !err.problem.errors && <p className="text-sm text-bad sm:col-span-4">{err.message}</p>}
       </form>
     </Card>

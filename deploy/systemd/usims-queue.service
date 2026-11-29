@@ -1,0 +1,16 @@
+# Background jobs: emails, Moodle sync, gateway requeries. Restarted on failure and after each deploy
+# (`php artisan queue:restart` asks running workers to stop after their current job).
+[Unit]
+Description=USIMS queue worker
+After=network.target postgresql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/usims/backend
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

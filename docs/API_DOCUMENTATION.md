@@ -20,6 +20,8 @@ Lists are paginated (`?page=`, `?per_page=` up to 100) except where noted.
 | POST | /auth/login | `{email, password}`; 5 attempts per minute per email and IP |
 | POST | /auth/logout | |
 | GET | /auth/me | user, effective grants, permission codes |
+| POST | /auth/password/forgot | `{email}`; same reply whether or not the account exists; 5 per minute |
+| POST | /auth/password/reset | `{token, email, password, password_confirmation}`; 10 characters with mixed case and a number |
 
 ## Identity
 
@@ -294,3 +296,53 @@ Staff:
 | POST `staff/{uuid}/qualifications`, DELETE `.../{id}` | staff.manage | |
 | POST `staff/{uuid}/events` | staff.events | `{type, effective_on, details, reason}`; starts `staff_event` |
 | GET `staff-events?status=&type=&id=` | staff.view | paginated |
+
+## Graduation (M7)
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| GET `graduation-config` | graduation.view or configure | schemes, policies, clearance units, number formats |
+| POST `degree-class-schemes`, PUT `degree-class-schemes/{id}` | graduation.configure | frozen once used by an award |
+| POST `graduation-policies`, PATCH `graduation-policies/{id}` | graduation.configure | one active policy per programme |
+| POST `graduation-clearance-units`, PATCH `.../{id}` | graduation.configure | target fixed, department or faculty |
+| PUT `graduation-config/number-formats` | graduation.configure | `{award, certificate, alumni}` with one `{SEQ:n}` |
+| GET `my/graduation` | student | checks, projected class, candidate and clearance |
+| GET `students/{student}/graduation-eligibility` | graduation.view | |
+| GET `graduation-candidates?session=&status=&q=` | graduation.view (scoped) | paginated |
+| POST `graduation-candidates`, POST `graduation-candidates/bulk` | graduation.manage | one student, or `{session_id, programme_id, min_level}`; returns nominated count and ineligible students with reasons |
+| GET `graduation-candidates/{uuid}`, POST `.../withdraw` | graduation.view / manage | |
+| GET `graduation-clearances?status=` | graduation.clear (scoped to the office) | |
+| POST `graduation-clearances/{id}` | graduation.clear | `{status: cleared or refused, remarks}`; remarks required to refuse |
+| GET, POST `graduation-lists`; GET `graduation-lists/{uuid}` | graduation.view / manage | |
+| POST, DELETE `graduation-lists/{uuid}/candidates[/{candidate}]` | graduation.manage | cleared candidates only, while editable |
+| POST `graduation-lists/{uuid}/submit` | graduation.manage | re-checks eligibility; starts `graduation_list` |
+| GET `degree-awards?session=&q=` | graduation.view | |
+| POST `degree-awards/{uuid}/certificate` | graduation.certify | once |
+| GET, POST `students/{student}/transcripts` | transcripts.issue | `{purpose, recipient}` |
+| GET `transcripts/{uuid}`, POST `transcripts/{uuid}/revoke` | transcripts.issue | `{reason}` |
+| GET `verify/transcripts/{code}` | public, 30 per minute | valid flag, name, matric, programme, CGPA, award; no grades |
+
+## Alumni (M7)
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| GET, PATCH `my/alumni` | alumni.own | self-service contact, work, association and consent fields |
+| GET `alumni?q=&session=&members=` | alumni.view | email only with consent |
+| GET, PATCH `alumni/{uuid}` | alumni.view / manage | |
+| POST `alumni/{uuid}/engagements` | alumni.manage | `{kind, title, occurred_on, notes}` |
+
+## Reporting (M7)
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| GET `dashboard/overview?session=` | reports.view | sections the user may see, scoped |
+| GET `reports` | reports.view | report definitions the user may run, with filters and columns |
+| GET `reports/{key}?q=&session=&faculty=&department=&programme=&level=&status=&format=` | reports.view and the report's permission | `format` json (paginated), csv or xlsx (reports.export, audited) |
+
+## Operations and settings (M7)
+
+| Method and path | Permission | Notes |
+| --- | --- | --- |
+| GET `health` | public | `{status: ok}` or 503 |
+| GET `system/health` | settings.manage or integrations.view | checks with status ok, warn or fail |
+| GET `notification-templates`, PATCH `notification-templates/{id}` | settings.manage | `{subject, body, active}`; only the template's placeholders; mandatory templates stay on |

@@ -11,6 +11,7 @@ use App\Modules\Curriculum\Models\CurriculumVersion;
 use App\Modules\Exams\Models\ExamVenue;
 use App\Modules\Finance\Models\FeeItem;
 use App\Modules\Finance\Models\FeeSchedule;
+use App\Modules\Graduation\Models\GraduationClearanceUnit;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleGrant;
 use App\Modules\Identity\Models\User;
@@ -55,12 +56,14 @@ class DemoSeeder extends Seeder
             ['bursar', 'The', 'Bursar', 'bursar', null],
             ['cscofficer', 'Department', 'Officer', 'department_officer', $csc->id],
             ['cschod', 'Head', 'Computing', 'head_of_department', $csc->id],
+            ['mtshod', 'Head', 'Mathematics', 'head_of_department', $mts->id],
             ['cscadviser', 'Course', 'Adviser', 'course_adviser', $csc->id],
             ['copsofficer', 'College', 'Officer', 'faculty_officer', $cops->id],
             ['hr', 'HR', 'Officer', 'hr_officer', null],
             ['hrmanager', 'HR', 'Manager', 'hr_manager', null],
             ['committee', 'Admissions', 'Committee', 'admissions_committee', null],
             ['vc', 'Vice', 'Chancellor', 'management', null],
+            ['alumni', 'Alumni', 'Officer', 'alumni_officer', null],
             ['regclear', 'Registry', 'Clearance', 'clearance_officer', $reg->id],
             ['burclear', 'Bursary', 'Clearance', 'clearance_officer', $bur->id],
             ['medclear', 'Medical', 'Clearance', 'clearance_officer', $med->id],
@@ -86,6 +89,10 @@ class DemoSeeder extends Seeder
         }
         $this->admissions($session, $reg, $bur, $med);
         $this->fees($session);
+        // Graduation clearance by two demo offices, in addition to department and faculty.
+        foreach ([['REG', 'Registry', $reg, 'Return your ID card and confirm your personal details.'], ['BUR', 'Bursary', $bur, 'Bursary confirms that no payment is owed.']] as $i => [$code, $name, $unit, $text]) {
+            GraduationClearanceUnit::firstOrCreate(['code' => $code], ['name' => $name, 'target' => 'fixed', 'org_unit_id' => $unit->id, 'instructions' => $text, 'sort_order' => 10 + $i]);
+        }
     }
 
     /** A sign-in for one demo lecturer, so result entry can be tried. */

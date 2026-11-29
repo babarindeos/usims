@@ -3,11 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../app/auth'
 import { Card, PageHeader, Stat, StatusBadge, formatDate } from '../../design-system'
 import { api } from '../../lib/api'
+import { OverviewSections } from '../reporting/ReportingPages'
+import { useOverview } from '../reporting/useOverview'
 import type { AcademicSession, OrgUnit, WorkflowItem } from '../../lib/types'
 
 /** Every figure here is read from the API; nothing is hard-coded. */
 export function DashboardPage() {
-  const { user } = useAuth()
+  const { user, can } = useAuth()
+  const overview = useOverview(can('reports.view'))
   const sessions = useQuery({ queryKey: ['sessions'], queryFn: () => api<{ data: AcademicSession[] }>('/academic-sessions').then(r => r.data) })
   const units = useQuery({ queryKey: ['org-units'], queryFn: () => api<{ data: OrgUnit[] }>('/org-units').then(r => r.data) })
   const inbox = useQuery({ queryKey: ['inbox'], queryFn: () => api<{ data: WorkflowItem[] }>('/workflows/inbox').then(r => r.data) })
@@ -51,6 +54,7 @@ export function DashboardPage() {
           ) : <p className="text-sm text-muted">Nothing is waiting for you.</p>}
         </Card>
       </div>
+      {overview.data && <div className="mt-8"><h2 className="mb-3 text-base font-semibold">Institution at a glance</h2><OverviewSections d={overview.data} /></div>}
     </>
   )
 }

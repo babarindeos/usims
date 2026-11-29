@@ -190,7 +190,26 @@ Settings: `lms_provision_statuses`, `lms_drop_action`, `lms_role_map`, `lms_role
 
 `registration_policies` gains `prerequisite_basis` (passed or registered). Setting: `result_entry_roles`.
 
-## Planned (later milestones)
+## Tables built in M7
 
-The rest of the lifecycle spine (registrations, results, Moodle mappings) is specified in the
-architecture review and is added module by module, each with its migration and this file updated.
+| Table | Purpose |
+| --- | --- |
+| degree_class_schemes, degree_classes | named schemes; classes with name, minimum CGPA, order |
+| graduation_policies | programme (optional for the default), scheme, minimum CGPA, minimum semesters, fees cleared, active; one active policy per programme (partial unique index) |
+| graduation_clearance_units | code, name, target (fixed office, student's department, student's faculty), org unit, instructions, order, active |
+| graduation_lists | uuid, session, faculty (optional), title, status (draft, in_review, returned, approved, rejected), award date, creator, submitted and approved times |
+| graduation_candidates | uuid, student, session, list, status (clearance, cleared, listed, awarded, withdrawn), CGPA, degree class, units earned, eligibility checks (jsonb), nominated by, withdrawal reason; one live candidate per student |
+| graduation_clearances, graduation_clearance_actions | one row per candidate and unit with office, status and remarks; every decision appended (trigger) |
+| degree_awards | uuid, award number, student, programme, session, list, award, programme name, class, scheme, CGPA, award date, certificate number, time and user; only the certificate fields may be set, once (trigger) |
+| transcript_issues | uuid, student, verification code, purpose, recipient, snapshot (jsonb), issued by and at, revoked at and reason; only revocation may be set, once (trigger) |
+| alumni | uuid, person, student, alumni number, graduation session, programme, faculty, award, class, email, phone, address, country, employer, occupation, association member, chapter, joined on, consent to contact |
+| alumni_engagements | alumnus, kind (event, mentoring, donation pledge, survey, career update, other), title, date, notes, recorded by |
+
+`workflow_instances` gains `reminded_at`; `notification_templates` gains `variables` (placeholders the sending code
+supplies) and `updated_by`. Settings: `award_number_format`, `certificate_number_format`, `alumni_number_format`.
+Backups are files, not tables (`BACKUP_PATH`).
+
+## Changing the schema
+
+Every module adds its tables through its own migrations; history tables are never rewritten. New
+tables are documented here in the same pull request.

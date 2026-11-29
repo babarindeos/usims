@@ -8,6 +8,8 @@ use App\Modules\Workflow\Events\WorkflowCompleted;
 use App\Modules\Workflow\Exceptions\WorkflowException;
 use App\Modules\Workflow\Models\WorkflowDefinition;
 use App\Modules\Workflow\Services\WorkflowEngine;
+use App\Modules\Workflow\Services\WorkflowReminders;
+use Database\Seeders\NotificationTemplateSeeder;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
@@ -61,6 +63,32 @@ class WorkflowEngineTest extends TestCase
         $this->assertSame('approved', $wf->status);
         $this->assertCount(3, $wf->actions);
         Event::assertDispatched(WorkflowCompleted::class, fn ($e) => $e->outcome === 'approved');
+    }
+
+    public function test_overdue_approvals_remind_only_the_people_who_can_decide(): void
+    {
+        $this->seed(NotificationTemplateSeeder::class);
+        WorkflowDefinition::create(['process' => 'timed', 'code' => 'timed', 'name' => 'Timed demo'])
+            ->stages()->create(['sequence' => 1, 'code' => 'hod', 'name' => 'HOD review', 'permission_code' => 'org_units.manage', 'due_in_hours' => 48]);
+        $csc = $this->units['csc'];
+        $maker = User::factory()->create();
+        $hod = $this->userWith(['org_units.manage'], $csc);
+        $otherHod = $this->userWith(['org_units.manage'], $this->units['mts']);
+        $wf = $this->engine()->start('timed', $csc, $maker);
+        $reminders = app(WorkflowReminders::class);
+
+        $this->assertSame(['instances' => 0, 'reminders' => 0], $reminders->sendOverdue());
+        $this->travel(49)->hours();
+        $this->assertSame(1, $reminders->sendOverdue()['instances']);
+        $this->assertSame(1, UserNotification::where(['user_id' => $hod->id, 'template_code' => 'workflow.overdue'])->count());
+        $this->assertSame(0, UserNotification::where('user_id', $otherHod->id)->count());
+        $this->assertSame(0, UserNotification::where('user_id', $maker->id)->count());
+        $this->assertSame(0, $reminders->sendOverdue()['instances']); // not again within a day
+        $this->travel(25)->hours();
+        $this->assertSame(1, $reminders->sendOverdue()['instances']);
+        $this->engine()->act($wf->fresh(), $hod, 'approve');
+        $this->travel(3)->days();
+        $this->assertSame(0, $reminders->sendOverdue()['instances']);
     }
 
     public function test_officer_outside_scope_cannot_act(): void

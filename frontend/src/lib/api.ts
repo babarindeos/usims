@@ -79,3 +79,21 @@ export function errorList(error: unknown): string[] {
   const all = Object.values(error.problem.errors ?? {}).flat()
   return all.length ? all : [error.message]
 }
+
+/** Fetch a file from the API and hand it to the browser as a download. */
+export async function download(path: string, filename: string): Promise<void> {
+  const res = await fetch(`/api/v1${path}`, { credentials: 'include' })
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({ title: res.statusText, status: res.status }))
+    throw new ApiError(data as Problem)
+  }
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  // Revoking at once can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}

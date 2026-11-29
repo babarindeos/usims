@@ -1,0 +1,17 @@
+# Runs the Laravel scheduler (backups at 02:00, approval reminders, Moodle retries, offer expiry,
+# late charges, gateway requeries and the health heartbeat). Alternatively use one cron line:
+#   * * * * * www-data cd /srv/usims/backend && php artisan schedule:run >> /dev/null 2>&1
+[Unit]
+Description=USIMS scheduler
+After=network.target postgresql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/usims/backend
+ExecStart=/usr/bin/php artisan schedule:work
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

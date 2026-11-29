@@ -2,6 +2,7 @@
 
 use App\Modules\Audit\Http\Middleware\CaptureAuditContext;
 use App\Modules\Audit\Services\AuditContext;
+use App\Modules\Core\Http\Middleware\SecurityHeaders;
 use App\Modules\Workflow\Exceptions\WorkflowException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -22,6 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        // Behind nginx or a load balancer, trust its forwarded scheme and client address (TRUSTED_PROXIES).
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+        $middleware->append(SecurityHeaders::class);
         $middleware->api(append: [CaptureAuditContext::class]);
         $middleware->throttleApi();
     })

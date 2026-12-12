@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkflowStage extends Model
 {
-    protected $fillable = ['workflow_definition_id', 'sequence', 'code', 'name', 'permission_code', 'due_in_hours', 'can_return'];
+    protected $fillable = ['workflow_definition_id', 'sequence', 'code', 'name', 'permission_code', 'due_in_hours', 'escalate_after_hours', 'escalation_permission_code', 'can_return'];
 
     protected function casts(): array
     {

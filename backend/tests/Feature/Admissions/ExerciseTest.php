@@ -3,6 +3,8 @@
 namespace Tests\Feature\Admissions;
 
 use App\Modules\Admissions\Models\AdmissionExercise;
+use App\Modules\Identity\Services\IdentifierService;
+use Illuminate\Support\Facades\DB;
 
 /** PRD scenario 1: Registry opens an exercise; applicants see it only while it is open. */
 class ExerciseTest extends AdmissionsTestCase
@@ -60,5 +62,14 @@ class ExerciseTest extends AdmissionsTestCase
         $this->postJson('/api/v1/admission-config/matric-formats', ['name' => 'No sequence', 'format' => '{YEAR}/{DEPT}'])->assertJsonValidationErrors('format');
         $this->putJson('/api/v1/admission-config/letter-template', ['template' => 'Dear {{ name }}, welcome to {{ programme }}.'])->assertOk();
         $this->assertSame(1, AdmissionExercise::count() + 1);
+
+        // Preview the next matric number for a draft format, without reserving it.
+        $preview = ['programme_id' => $this->csc->uuid, 'category' => 'UTME', 'session_id' => $this->session2026->id, 'entry_level' => 100, 'format' => '{YEAR}/{DEPT}/{LEVEL}/{SEQ:3}'];
+        $this->postJson('/api/v1/admission-config/matric-formats/preview', $preview)->assertOk()->assertJsonPath('data.number', '2026/CSC/100/001');
+        DB::transaction(fn () => app(IdentifierService::class)->next('matric:2026/CSC/100/'));
+        $this->postJson('/api/v1/admission-config/matric-formats/preview', $preview)->assertJsonPath('data.number', '2026/CSC/100/002');
+        $this->postJson('/api/v1/admission-config/matric-formats/preview', $preview)->assertJsonPath('data.sequence', 2);
+        $this->postJson('/api/v1/admission-config/matric-formats/preview', ['format' => null] + $preview)->assertOk()->assertJsonPath('data.in_force', true);
+        $this->postJson('/api/v1/admission-config/matric-formats/preview', ['format' => '{YEAR}'] + $preview)->assertJsonValidationErrors('format');
     }
 }

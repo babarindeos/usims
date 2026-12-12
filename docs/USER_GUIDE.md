@@ -11,7 +11,9 @@ emails a link that works once and expires in an hour.
 sheets, graduating lists, staff events) appears under **Approvals** for the people at the current
 stage. Open it, read the record through the link at the top, add remarks and approve, return for
 correction or reject. Remarks are required to return or reject. Overdue approvals are reminded by
-email and in-app notice.
+email and in-app notice. Where a stage is set to escalate, an approval left overdue long enough is
+also opened to the fallback approvers (for example the dean), who are told and can decide it;
+it is marked "Escalated".
 
 ---
 

@@ -10,7 +10,7 @@ restore, and what to do when something fails.
 | Queue worker (`usims-queue`) | Always | Sends email, pushes changes to Moodle, processes gateway callbacks |
 | `usims:heartbeat` | Every minute | Lets the health page confirm the scheduler is alive |
 | `lms:sync` / `lms:reconcile` | Every minute / hourly | Retries Moodle changes; queues anything Moodle missed (idle until Moodle is configured) |
-| `workflow:remind` | Hourly at :15 | Reminds approvers of approvals past their stage's due time, then daily while overdue |
+| `workflow:remind` | Hourly at :15 | Escalates stages overdue past their escalation time to the fallback deciders, then reminds approvers of approvals past their stage's due time, daily while overdue |
 | `finance:requery-pending` | Every 30 minutes | Asks Paystack/Remita about payments whose webhook never arrived |
 | `admissions:expire-offers` | 00:30 | Lapses offers not answered by their deadline |
 | `finance:late-charges` | 01:00 | Adds late charges once to open invoices past their schedule's late date |
@@ -74,6 +74,31 @@ php artisan up
 Keep `usims_before_restore` until you are sure, then drop it. Payments verified with a gateway
 after the backup time can be recovered with the gateway requery; anything else entered after the
 backup must be entered again.
+
+## Load testing
+
+Run this on a staging copy (built the same way as production, with a copy of production data and
+the test accounts below), never on production. Registration week and result publication are the
+peaks to test.
+
+1. Create test student accounts on staging and list them in a file, one `email,password` per line.
+   Remove them afterwards.
+2. From a machine outside the server (so the server is not also generating the load):
+
+   ```bash
+   node deploy/loadtest/usims-load.mjs --base https://usims-staging.example.edu --accounts accounts.csv \
+        --users 300 --duration 900 --login-rate 25 --confirm-staging
+   ```
+
+   Each virtual user signs in once, paced by `--login-rate` per minute, then reads registration,
+   fees, notifications, results and examinations with 1 to 3 seconds between requests. It changes
+   nothing.
+3. Read the table it prints and keep the JSON file it writes (`loadtest-<time>.json`): requests per
+   second, error rate and p50, p95 and p99 per page. Watch System health while it runs.
+
+Sign-in is limited per address (`LOGIN_LIMIT_PER_ADDRESS`, default 30 a minute). Keep `--login-rate`
+below it, or run from several machines. If students reach USIMS from behind one campus address,
+raise that limit for the real registration week as well; do not turn limits off.
 
 ## Common problems
 

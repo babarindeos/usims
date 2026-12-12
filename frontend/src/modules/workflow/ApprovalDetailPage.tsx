@@ -48,7 +48,8 @@ export function ApprovalDetailPage() {
           </ol>
         </Card>
         <Card title="Decision">
-          <p className="mb-3 text-sm">Status: <StatusBadge status={w.status} />{w.current_stage && <> · stage <strong>{w.current_stage.name}</strong></>}</p>
+          <p className="mb-3 text-sm">Status: <StatusBadge status={w.status} />{w.current_stage && <> · stage <strong>{w.current_stage.name}</strong></>}{w.due_at && w.status === 'in_progress' && <> · due {formatDate(w.due_at, true)}</>}</p>
+          {w.escalated_at && w.status === 'in_progress' && <p className="mb-3 text-sm text-warn">This stage was overdue and escalated on {formatDate(w.escalated_at, true)}; the fallback deciders can now act on it too.</p>}
           {w.status === 'in_progress' ? (
             <div className="space-y-3">
               <ErrorNotice error={act.error} />

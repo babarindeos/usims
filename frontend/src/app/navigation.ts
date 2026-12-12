@@ -75,4 +75,5 @@ export const NAV: NavItem[] = [
   { to: '/audit', label: 'Audit trail', permission: 'audit.view', section: 'Administration' },
   { to: '/settings/branding', label: 'Branding', permission: 'settings.manage', section: 'Administration' },
   { to: '/settings/messages', label: 'Message templates', permission: 'settings.manage', section: 'Administration' },
+  { to: '/settings/approvals', label: 'Approval chains', permission: 'workflows.manage', section: 'Administration' },
 ]

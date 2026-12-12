@@ -13,6 +13,7 @@ use App\Modules\Registration\Events\CourseRegistrationApproved;
 use App\Modules\Registration\Events\RegistrationChanged;
 use App\Modules\Registration\Models\CourseRegistrationItem;
 use App\Modules\Registry\Events\StudentStatusChanged;
+use App\Modules\Staff\Events\StaffStatusChanged;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,6 +30,7 @@ class QueueMoodleSync
             $event instanceof CourseRegistrationApproved => $this->registered($event),
             $event instanceof RegistrationChanged => $this->changed($event),
             $event instanceof StudentStatusChanged => $this->status($event),
+            $event instanceof StaffStatusChanged => $this->staffStatus($event),
             $event instanceof OfferingPublished => $this->published($event->offering),
             $event instanceof StaffAssigned => $this->staff($event->assignment, 'active'),
             $event instanceof StaffAssignmentEnded => $this->staff($event->assignment, $this->dropState()),
@@ -63,6 +65,20 @@ class QueueMoodleSync
         $eligible
             ? $this->outbox->record('user.provision', "Provision Moodle account for {$student->matric_no}", ['person_id' => $student->person_id, 'kind' => 'student'])
             : $this->outbox->record('user.suspend', "Suspend Moodle account of {$student->matric_no} ({$event->to})", ['person_id' => $student->person_id, 'kind' => 'student', 'suspended' => true]);
+    }
+
+    /**
+     * A leaver's Moodle account is suspended (PRD 12.9); a leaver who returns is reinstated. Staff who
+     * never had a Moodle account get none from this: they are provisioned when assigned to a course.
+     */
+    private function staffStatus(StaffStatusChanged $event): void
+    {
+        $staff = $event->staff;
+        if ($event->to === 'exited') {
+            $this->outbox->record('user.suspend', "Suspend Moodle account of {$staff->staff_no} (exited)", ['person_id' => $staff->person_id, 'kind' => 'staff', 'suspended' => true]);
+        } elseif ($event->from === 'exited' && $event->to === 'active') {
+            $this->outbox->record('user.suspend', "Reinstate Moodle account of {$staff->staff_no}", ['person_id' => $staff->person_id, 'kind' => 'staff', 'suspended' => false, 'existing_only' => true]);
+        }
     }
 
     private function published(CourseOffering $offering): void

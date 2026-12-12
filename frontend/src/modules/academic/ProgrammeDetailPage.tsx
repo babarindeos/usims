@@ -6,6 +6,7 @@ import { Button, Card, DataTable, ErrorNotice, PageHeader, SelectField, Spinner,
 import { api, ApiError, qs } from '../../lib/api'
 import type { Curriculum, Programme } from '../../lib/types'
 import { useMutate } from '../../lib/useMutate'
+import { ProgrammeForm } from './ProgrammesPage'
 import { label, useSessions } from './shared'
 
 export function ProgrammeDetailPage() {
@@ -14,6 +15,7 @@ export function ProgrammeDetailPage() {
   const programme = useQuery({ queryKey: ['programmes', id], queryFn: () => api<{ data: Programme }>(`/programmes/${id}`).then(r => r.data) })
   const curricula = useQuery({ queryKey: ['curricula', { programme: id }], queryFn: () => api<{ data: Curriculum[] }>(`/curricula${qs({ programme: id })}`).then(r => r.data) })
   const status = useMutate<{ status: string }>('PATCH', `/programmes/${id}`, [['programmes']])
+  const [editing, setEditing] = useState(false)
 
   if (programme.isLoading) return <Spinner />
   const p = programme.data
@@ -23,11 +25,15 @@ export function ProgrammeDetailPage() {
     <>
       <PageHeader title={`${p.code} · ${p.name}`} description={p.department?.name}
         actions={p.can_manage && (
-          <SelectField label="Status" value={p.status} onChange={e => status.mutate({ status: e.target.value })}>
-            {['active', 'suspended', 'phased_out'].map(s => <option key={s} value={s}>{label(s)}</option>)}
-          </SelectField>
+          <div className="flex items-end gap-3">
+            {!editing && <Button variant="secondary" onClick={() => setEditing(true)}>Edit details</Button>}
+            <SelectField label="Status" value={p.status} onChange={e => status.mutate({ status: e.target.value })}>
+              {['active', 'suspended', 'phased_out'].map(s => <option key={s} value={s}>{label(s)}</option>)}
+            </SelectField>
+          </div>
         )} />
       <ErrorNotice error={status.error} />
+      {editing && <ProgrammeForm key={p.id} initial={p} onDone={() => setEditing(false)} />}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Programme details">
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">

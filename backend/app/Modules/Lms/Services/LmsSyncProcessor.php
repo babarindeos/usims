@@ -74,7 +74,7 @@ class LmsSyncProcessor
 
         return match ($event->type) {
             'user.provision' => $this->provision(Person::findOrFail($p['person_id']), $p['kind']),
-            'user.suspend' => $this->setSuspended(Person::findOrFail($p['person_id']), $p['kind'], (bool) $p['suspended']),
+            'user.suspend' => $this->setSuspended(Person::findOrFail($p['person_id']), $p['kind'], (bool) $p['suspended'], (bool) ($p['existing_only'] ?? false)),
             'course.upsert' => $this->course(CourseOffering::findOrFail($p['offering_id'])),
             'enrol' => $this->enrol($p),
             default => throw new MoodleException("Unknown sync type {$event->type}."),
@@ -103,11 +103,11 @@ class LmsSyncProcessor
         return ['moodle_user_id' => $id, 'created' => $created];
     }
 
-    private function setSuspended(Person $person, string $kind, bool $suspended): array
+    private function setSuspended(Person $person, string $kind, bool $suspended, bool $existingOnly = false): array
     {
         $map = LmsUserMap::where('person_id', $person->id)->where('kind', $kind)->first();
         if (! $map?->moodle_user_id) {
-            if ($suspended) {
+            if ($suspended || $existingOnly) {
                 return ['skipped' => 'No Moodle account exists for this person.'];
             }
 

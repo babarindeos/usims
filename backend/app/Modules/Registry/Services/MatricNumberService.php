@@ -2,8 +2,11 @@
 
 namespace App\Modules\Registry\Services;
 
+use App\Modules\Admissions\Models\AdmissionCategory;
 use App\Modules\Admissions\Models\AdmissionOffer;
 use App\Modules\Identity\Services\IdentifierService;
+use App\Modules\Institution\Models\AcademicSession;
+use App\Modules\Programmes\Models\Programme;
 use App\Modules\Registry\Models\MatricFormat;
 use Illuminate\Validation\ValidationException;
 
@@ -21,17 +24,9 @@ class MatricNumberService
 
     public function formatFor(AdmissionOffer $offer): string
     {
-        $categoryId = $offer->application->exercise->admission_category_id;
-        $programmeCategoryId = $offer->programme->programme_category_id;
+        $offer->loadMissing(['programme', 'application.exercise.category']);
 
-        $format = MatricFormat::where('active', true)
-            ->where(fn ($q) => $q->whereNull('admission_category_id')->orWhere('admission_category_id', $categoryId))
-            ->where(fn ($q) => $q->whereNull('programme_category_id')->orWhere('programme_category_id', $programmeCategoryId))
-            ->get()
-            ->sortByDesc(fn ($f) => ($f->admission_category_id ? 2 : 0) + ($f->programme_category_id ? 1 : 0))
-            ->first();
-
-        return $format?->format ?? self::DEFAULT_FORMAT;
+        return $this->formatForProgramme($offer->programme, $offer->application->exercise->category);
     }
 
     /** Must run inside the caller's transaction: the sequence row stays locked until it commits. */
@@ -50,20 +45,52 @@ class MatricNumberService
 
     public function preview(string $format, AdmissionOffer $offer): string
     {
-        $withSequence = preg_replace_callback('/\{SEQ:(\d)\}/', fn ($m) => str_pad('1', (int) $m[1], '0', STR_PAD_LEFT), $format);
+        return $this->sample($format, $this->tokens($offer))['number'];
+    }
 
-        return strtr($withSequence, $this->tokens($offer));
+    /**
+     * What the next number would be for a programme, category, session and entry level, without reserving it.
+     *
+     * @return array{format: string, number: string, sequence: int}
+     */
+    public function sample(string $format, array $tokens): array
+    {
+        if (! preg_match('/\{SEQ:(\d)\}/', $format, $m)) {
+            throw ValidationException::withMessages(['format' => 'The format needs a sequence token such as {SEQ:4}.']);
+        }
+        $prefix = strtr(substr($format, 0, strpos($format, $m[0])), $tokens);
+        $sequence = $this->identifiers->peek('matric:'.$prefix);
+
+        return ['format' => $format, 'sequence' => $sequence, 'number' => strtr(str_replace($m[0], str_pad((string) $sequence, (int) $m[1], '0', STR_PAD_LEFT), $format), $tokens)];
+    }
+
+    public function tokensFor(Programme $programme, AdmissionCategory $category, AcademicSession $session, int $entryLevel): array
+    {
+        $programme->loadMissing('orgUnit.parent');
+        $year = substr($session->name, 0, 4);
+
+        return [
+            '{YEAR}' => $year, '{YY}' => substr($year, 2), '{DEPT}' => $programme->orgUnit?->code ?? '',
+            '{FAC}' => $programme->orgUnit?->parent?->code ?? '', '{PROG}' => $programme->code,
+            '{CAT}' => $category->code, '{LEVEL}' => (string) $entryLevel,
+        ];
+    }
+
+    /** The active format that would apply to a programme and admission category. */
+    public function formatForProgramme(Programme $programme, AdmissionCategory $category): string
+    {
+        return MatricFormat::where('active', true)
+            ->where(fn ($q) => $q->whereNull('admission_category_id')->orWhere('admission_category_id', $category->id))
+            ->where(fn ($q) => $q->whereNull('programme_category_id')->orWhere('programme_category_id', $programme->programme_category_id))
+            ->get()
+            ->sortByDesc(fn ($f) => ($f->admission_category_id ? 2 : 0) + ($f->programme_category_id ? 1 : 0))
+            ->first()?->format ?? self::DEFAULT_FORMAT;
     }
 
     private function tokens(AdmissionOffer $offer): array
     {
         $offer->loadMissing(['programme.orgUnit.parent', 'application.exercise.session', 'application.exercise.category']);
-        $year = substr($offer->application->exercise->session->name, 0, 4);
 
-        return [
-            '{YEAR}' => $year, '{YY}' => substr($year, 2), '{DEPT}' => $offer->programme->orgUnit?->code ?? '',
-            '{FAC}' => $offer->programme->orgUnit?->parent?->code ?? '', '{PROG}' => $offer->programme->code,
-            '{CAT}' => $offer->application->exercise->category->code, '{LEVEL}' => (string) $offer->entry_level,
-        ];
+        return $this->tokensFor($offer->programme, $offer->application->exercise->category, $offer->application->exercise->session, (int) $offer->entry_level);
     }
 }

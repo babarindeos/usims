@@ -26,6 +26,12 @@ class IdentifierService
         return $next;
     }
 
+    /** The value next() would return now, without reserving it (for previews only). */
+    public function peek(string $key): int
+    {
+        return (int) DB::table('identifier_sequences')->where('key', $key)->value('last_value') + 1;
+    }
+
     /** Issue an identifier; any active value of the same type is superseded, never deleted. */
     public function issue(Person $person, string $type, string $value, ?string $reason = null): PersonIdentifier
     {

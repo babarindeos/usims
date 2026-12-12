@@ -34,6 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('admission-config/letter-template', [AdmissionConfigController::class, 'letterTemplate']);
     Route::put('admission-config/letter-template', [AdmissionConfigController::class, 'updateLetterTemplate']);
+    Route::post('admission-config/matric-formats/preview', [AdmissionConfigController::class, 'previewMatric']);
     Route::get('admission-config/{kind}', [AdmissionConfigController::class, 'index'])->whereIn('kind', AdmissionConfigController::KINDS);
     Route::post('admission-config/{kind}', [AdmissionConfigController::class, 'store'])->whereIn('kind', AdmissionConfigController::KINDS);
     Route::patch('admission-config/{kind}/{id}', [AdmissionConfigController::class, 'update'])->whereIn('kind', AdmissionConfigController::KINDS)->whereNumber('id');

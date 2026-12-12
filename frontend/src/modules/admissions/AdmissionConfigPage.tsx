@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, DataTable, ErrorNotice, PageHeader, SelectField, StatusBadge, TextAreaField, TextField } from '../../design-system'
 import { api, ApiError, errorList } from '../../lib/api'
-import type { AdmissionConfigRow, OrgUnit } from '../../lib/types'
+import type { AdmissionConfigRow, OrgUnit, Programme } from '../../lib/types'
 import { useMutate } from '../../lib/useMutate'
-import { useConfig } from '../academic/shared'
+import { LEVELS, useConfig, useSessions } from '../academic/shared'
 import { useAdmissionConfig, type ConfigKind } from './shared'
 
 const TABS: { kind: ConfigKind | 'letter'; title: string; hint: string }[] = [
@@ -31,6 +31,7 @@ export function AdmissionConfigPage() {
       </div>
       <p className="mb-4 text-sm text-muted">{current.hint}</p>
       {tab === 'letter' ? <LetterTemplate /> : <ConfigTable key={tab} kind={tab} />}
+      {tab === 'matric-formats' && <MatricPreview />}
     </>
   )
 }
@@ -178,6 +179,36 @@ function LetterTemplate() {
       <ErrorNotice error={save.error} />
       <Button className="mt-3" busy={save.isPending} disabled={text === null} onClick={() => save.mutate({ template: text! }, { onSuccess: () => setText(null) })}>Save template</Button>
       {save.isSuccess && text === null && <span role="status" className="ml-3 text-sm text-ok">Saved</span>}
+    </Card>
+  )
+}
+
+/** Shows the next matriculation number a programme would get, with the format in force or a draft one. Nothing is reserved. */
+function MatricPreview() {
+  const programmes = useQuery({ queryKey: ['programmes', ''], queryFn: () => api<{ data: Programme[] }>('/programmes').then(r => r.data) })
+  const categories = useAdmissionConfig('categories')
+  const sessions = useSessions()
+  const [f, setF] = useState({ programme_id: '', category: '', session_id: '', entry_level: '100', format: '' })
+  const preview = useMutate<object, { data: { number: string; format: string; sequence: number; in_force: boolean } }>('POST', '/admission-config/matric-formats/preview', [])
+  const session = f.session_id || String(sessions.data?.find(s => s.is_current)?.id ?? '')
+  return (
+    <Card title="Preview a matriculation number" className="mt-6">
+      <form className="grid gap-3 sm:grid-cols-5 sm:items-end" onSubmit={e => { e.preventDefault(); preview.mutate({ ...f, session_id: Number(session), entry_level: Number(f.entry_level), format: f.format || null }) }}>
+        <SelectField label="Programme" value={f.programme_id} onChange={e => setF({ ...f, programme_id: e.target.value })} required>
+          <option value="">Choose</option>{programmes.data?.map(p => <option key={p.id} value={p.id}>{p.code}</option>)}
+        </SelectField>
+        <SelectField label="Admission category" value={f.category} onChange={e => setF({ ...f, category: e.target.value })} required>
+          <option value="">Choose</option>{categories.data?.map(c => <option key={c.id} value={c.code}>{c.name}</option>)}
+        </SelectField>
+        <SelectField label="Session" value={session} onChange={e => setF({ ...f, session_id: e.target.value })}>{sessions.data?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</SelectField>
+        <SelectField label="Entry level" value={f.entry_level} onChange={e => setF({ ...f, entry_level: e.target.value })}>{LEVELS.slice(0, 5).map(l => <option key={l} value={l}>{l}</option>)}</SelectField>
+        <TextField label="Draft format (optional)" placeholder="Format in force" value={f.format} onChange={e => setF({ ...f, format: e.target.value })} />
+        <div><Button type="submit" busy={preview.isPending}>Preview</Button></div>
+      </form>
+      {preview.error && <div className="mt-3"><ErrorNotice error={preview.error} /></div>}
+      {preview.data && (
+        <p role="status" className="mt-3 text-sm">Next number: <b className="font-mono">{preview.data.data.number}</b> <span className="text-muted">from {preview.data.data.in_force ? 'the format in force' : 'your draft'}, {preview.data.data.format}. Previewing does not use up a number.</span></p>
+      )}
     </Card>
   )
 }

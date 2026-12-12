@@ -77,7 +77,7 @@ class WorkflowEngineTest extends TestCase
         $wf = $this->engine()->start('timed', $csc, $maker);
         $reminders = app(WorkflowReminders::class);
 
-        $this->assertSame(['instances' => 0, 'reminders' => 0], $reminders->sendOverdue());
+        $this->assertSame(['instances' => 0, 'reminders' => 0, 'escalated' => 0], $reminders->sendOverdue());
         $this->travel(49)->hours();
         $this->assertSame(1, $reminders->sendOverdue()['instances']);
         $this->assertSame(1, UserNotification::where(['user_id' => $hod->id, 'template_code' => 'workflow.overdue'])->count());
@@ -162,5 +162,68 @@ class WorkflowEngineTest extends TestCase
                 ['code' => 'hod', 'name' => 'HOD', 'permission_code' => 'org_units.manage'],
             ],
         ])->assertCreated()->assertJsonCount(2, 'data.stages');
+    }
+
+    public function test_an_overdue_stage_escalates_to_its_fallback_in_scope(): void
+    {
+        $this->seed(NotificationTemplateSeeder::class);
+        WorkflowDefinition::create(['process' => 'timed', 'code' => 'timed', 'name' => 'Timed demo'])->stages()->create([
+            'sequence' => 1, 'code' => 'hod', 'name' => 'HOD review', 'permission_code' => 'org_units.manage', 'due_in_hours' => 48,
+            'escalate_after_hours' => 24, 'escalation_permission_code' => 'persons.manage',
+        ]);
+        $dean = $this->userWith(['persons.manage'], $this->units['college']);
+        $elsewhere = $this->userWith(['persons.manage'], $this->units['mts']);
+        $wf = $this->engine()->start('timed', $this->units['csc'], User::factory()->create());
+        $reminders = app(WorkflowReminders::class);
+
+        $this->assertCount(0, $this->engine()->pendingFor($dean));
+        $this->travel(49)->hours();
+        $this->assertSame(0, $reminders->sendOverdue()['escalated'], 'overdue, but not yet by 24 hours');
+        try {
+            $this->engine()->act($wf->fresh(), $dean, 'approve');
+            $this->fail('The fallback cannot decide before the stage escalates.');
+        } catch (WorkflowException) {
+        }
+
+        $this->travel(24)->hours();
+        $this->assertSame(1, $reminders->sendOverdue()['escalated']);
+        $this->assertSame(0, $reminders->escalate(), 'once per stage');
+        $this->assertSame(1, UserNotification::where(['user_id' => $dean->id, 'template_code' => 'workflow.escalated'])->count());
+        $this->assertSame(0, UserNotification::where('user_id', $elsewhere->id)->count(), 'out of scope');
+        $this->assertCount(1, $this->engine()->pendingFor($dean));
+        $this->assertCount(0, $this->engine()->pendingFor($elsewhere));
+
+        $done = $this->engine()->act($wf->fresh(), $dean, 'approve', 'Approved on escalation');
+        $this->assertSame('approved', $done->status);
+        $this->assertSame(['submit', 'escalate', 'approve'], $done->actions()->orderBy('id')->pluck('action')->all());
+        $this->assertNull($done->actions()->where('action', 'escalate')->value('user_id'));
+    }
+
+    public function test_a_new_version_replaces_the_active_definition_and_validates_escalation(): void
+    {
+        $admin = $this->userWith(['workflows.manage']);
+        $old = WorkflowDefinition::where('code', 'two_stage')->first();
+        $stage = ['code' => 'hod', 'name' => 'HOD', 'permission_code' => 'org_units.manage'];
+
+        $this->actingAs($admin)->postJson('/api/v1/workflow-definitions', [
+            'process' => 'demo', 'code' => 'two_stage.v2', 'name' => 'Two stage', 'replaces' => $old->id,
+            'stages' => [$stage + ['escalate_after_hours' => 24, 'escalation_permission_code' => 'persons.manage']],
+        ])->assertJsonValidationErrors('stages.0.due_in_hours');
+        $this->actingAs($admin)->postJson('/api/v1/workflow-definitions', [
+            'process' => 'demo', 'code' => 'two_stage.v2', 'name' => 'Two stage', 'replaces' => $old->id,
+            'stages' => [$stage + ['due_in_hours' => 48, 'escalation_permission_code' => 'org_units.manage']],
+        ])->assertJsonValidationErrors(['stages.0.escalate_after_hours', 'stages.0.escalation_permission_code']);
+        $this->actingAs($admin)->postJson('/api/v1/workflow-definitions', [
+            'process' => 'other', 'code' => 'two_stage.v2', 'name' => 'Two stage', 'replaces' => $old->id, 'stages' => [$stage],
+        ])->assertJsonValidationErrors('replaces');
+
+        $this->actingAs($admin)->postJson('/api/v1/workflow-definitions', [
+            'process' => 'demo', 'code' => 'two_stage.v2', 'name' => 'Two stage', 'replaces' => $old->id,
+            'stages' => [$stage + ['due_in_hours' => 48, 'escalate_after_hours' => 24, 'escalation_permission_code' => 'persons.manage']],
+        ])->assertCreated()->assertJsonPath('data.version', $old->version + 1)->assertJsonPath('data.stages.0.escalation_permission_code', 'persons.manage');
+        $this->assertSame('retired', $old->fresh()->status);
+        $index = $this->actingAs($admin)->getJson('/api/v1/workflow-definitions')->assertOk();
+        $this->assertContains('System Administrator', collect($index->json('meta.permissions'))->firstWhere('code', 'workflows.manage')['roles']);
+        $this->assertSame('two_stage.v2', $this->engine()->resolveDefinition('demo')->code);
     }
 }

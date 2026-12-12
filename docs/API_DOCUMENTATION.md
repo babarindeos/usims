@@ -62,10 +62,10 @@ Lists are paginated (`?page=`, `?per_page=` up to 100) except where noted.
 | Method | Path | Permission |
 | --- | --- | --- |
 | GET | /audit-logs?type=&record_id=&user_id=&action=&from=&to=&cursor= | audit.view (cursor paginated) |
-| GET / POST | /workflow-definitions | workflows.manage |
+| GET / POST | /workflow-definitions | workflows.manage. GET adds `meta.permissions` (code, description, roles holding it). POST with `replaces: <id>` creates the next version of an active definition of the same process and retires it in one step. Stages take `due_in_hours`, and optionally `escalate_after_hours` with `escalation_permission_code` (both or neither; needs a due time; must differ from the stage's own permission) |
 | GET | /workflow-definitions/{id} | workflows.manage |
 | POST | /workflow-definitions/{id}/retire | workflows.manage |
-| GET | /workflows/inbox | signed in; items at a stage the user can act on |
+| GET | /workflows/inbox | signed in; items at a stage the user can act on, including escalated stages whose fallback permission the user holds in scope |
 | GET | /workflows/mine | signed in |
 | GET | /workflows/{uuid} | initiator or a possible approver |
 | POST | /workflows/{uuid}/actions | `{action: approve/reject/return/resubmit/cancel, remarks}` |
@@ -85,7 +85,7 @@ signed-in user. Writes check the permission against the record's department.
 | GET | /programmes?q=&department=&status= | signed in (not paginated) |
 | POST / PATCH | /programmes[/{uuid}] | programmes.manage over the department; `study_modes: [{code, duration_years?}]`, `entry_levels: [100, 200]` |
 | GET | /courses?q=&department=&level=&status=active\|retired\|all | signed in (paginated, up to 200) |
-| POST / PATCH | /courses[/{uuid}] | courses.manage over the department |
+| POST / PATCH | /courses[/{uuid}] | courses.manage over the department; the code cannot change once the course has been offered |
 | POST | /courses/{uuid}/requisites | courses.manage; `{course_id, type: prerequisite\|corequisite, requirement: pass\|registered}` |
 | DELETE | /courses/{uuid}/requisites/{id} | courses.manage |
 | GET | /curricula?programme=&status= | published and retired for all; others need curricula.view in scope |
@@ -141,6 +141,7 @@ Staff:
 | Method | Path | Permission |
 | --- | --- | --- |
 | GET / POST / PATCH | /admission-config/{categories\|exam-bodies\|subjects\|document-types\|clearance-units\|matric-formats}[/{id}] | read: signed in; write: admissions.configure |
+| POST | /admission-config/matric-formats/preview | admissions.configure; `{programme_id (uuid), category (code), session_id, entry_level, format?}`: the next number the format in force (or the given draft `format`) would give, without using it; `in_force` says which |
 | GET / PUT | /admission-config/letter-template | admissions.configure |
 | GET / POST / PATCH | /admission-exercises[/{uuid}] | admissions.view / admissions.configure |
 | POST | /admission-exercises/{uuid}/status | admissions.configure; `{status, reason}` |

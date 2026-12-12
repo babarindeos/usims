@@ -83,10 +83,10 @@ class ModuleServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', fn (Request $request) => [
-            Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
-            Limit::perMinute(30)->by($request->ip()),
+            Limit::perMinute(config('usims.limits.login_per_account'))->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(config('usims.limits.login_per_address'))->by($request->ip()),
         ]);
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(240)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(config('usims.limits.api_per_user'))->by($request->user()?->id ?: $request->ip()));
 
         Event::listen(WorkflowCompleted::class, NotifyInitiatorOfOutcome::class);
         Event::listen(WorkflowStageChanged::class, SyncCurriculumWithWorkflow::class);
@@ -111,7 +111,7 @@ class ModuleServiceProvider extends ServiceProvider
         Event::listen(WorkflowStageChanged::class, GraduationWorkflowListener::class);
         Event::listen(DegreeAwarded::class, CreateAlumnusOnAward::class);
         Event::listen(DegreeAwarded::class, NotifyGraduate::class);
-        foreach ([CourseRegistrationApproved::class, RegistrationChanged::class, StudentStatusChanged::class, OfferingPublished::class, StaffAssigned::class, StaffAssignmentEnded::class] as $event) {
+        foreach ([CourseRegistrationApproved::class, RegistrationChanged::class, StudentStatusChanged::class, StaffStatusChanged::class, OfferingPublished::class, StaffAssigned::class, StaffAssignmentEnded::class] as $event) {
             Event::listen($event, QueueMoodleSync::class);
         }
     }

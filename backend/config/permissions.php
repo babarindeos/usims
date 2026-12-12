@@ -52,6 +52,22 @@ return [
         'students.view' => ['registry', 'View student records', true],
         'students.manage' => ['registry', 'Change student status', true],
         'students.matriculate' => ['registry', 'Matriculate cleared candidates and issue matric numbers', true],
+        // Fees and payments (M4)
+        'fees.view' => ['finance', 'View fee configuration and schedules'],
+        'fees.configure' => ['finance', 'Configure fee categories, items and draft fee schedules'],
+        'fees.approve' => ['finance', 'Approve and retire fee schedules'],
+        'fees.pay' => ['finance', 'See and pay one\'s own invoices'],
+        'invoices.view' => ['finance', 'View invoices and student accounts', true],
+        'invoices.manage' => ['finance', 'Generate and cancel invoices, request waivers and scholarships', true],
+        'adjustments.approve' => ['finance', 'Approve waivers, scholarships, discounts and sponsorships'],
+        'payments.view' => ['finance', 'View payment transactions', true],
+        'payments.verify' => ['finance', 'Verify bank payments and requery gateway payments', true],
+        'refunds.request' => ['finance', 'Request refunds', true],
+        'refunds.approve' => ['finance', 'Approve refunds'],
+        'refunds.process' => ['finance', 'Record approved refunds as paid out', true],
+        'reconciliation.manage' => ['finance', 'Import settlement reports and reconcile payments'],
+        'gateways.manage' => ['finance', 'Enable or disable payment gateways'],
+        'finance.reports' => ['finance', 'View the Bursary dashboard and financial reports'],
     ],
 
     // Default roles: code => [name, workspace, permissions]. Approval permissions arrive with their modules.
@@ -70,7 +86,14 @@ return [
             'programmes.manage', 'courses.manage', 'curricula.view', 'curricula.approve', 'curricula.publish',
             'offerings.view', 'offerings.manage', 'staff.view',
         ]],
-        'bursary_officer' => ['Bursary Officer', 'bursary', ['admission_payments.verify', 'admissions.view']],
+        'bursary_officer' => ['Bursary Officer', 'bursary', [
+            'admission_payments.verify', 'admissions.view', 'fees.view', 'fees.configure', 'invoices.view', 'invoices.manage',
+            'payments.view', 'payments.verify', 'refunds.request', 'refunds.process', 'reconciliation.manage', 'finance.reports', 'students.view',
+        ]],
+        'bursar' => ['Bursar', 'bursary', [
+            'fees.view', 'fees.approve', 'adjustments.approve', 'refunds.approve', 'gateways.manage', 'invoices.view', 'payments.view',
+            'payments.verify', 'finance.reports', 'students.view',
+        ]],
         'faculty_officer' => ['Faculty Officer', 'faculty', ['users.view', 'curricula.view', 'curricula.endorse', 'offerings.view', 'staff.view', 'admissions.view', 'students.view']],
         'department_officer' => ['Department Officer', 'department', [
             'users.view', 'courses.manage', 'curricula.view', 'curricula.manage',
@@ -85,7 +108,7 @@ return [
         'management' => ['Management', 'management', ['audit.view', 'curricula.view', 'offerings.view', 'admissions.view', 'admissions.approve', 'students.view']],
         'admissions_committee' => ['Admissions Committee', 'registry', ['admissions.view', 'admissions.recommend']],
         'clearance_officer' => ['Clearance Officer', 'clearance', ['clearance.review', 'students.view']],
-        'applicant' => ['Applicant', 'applicant', ['applications.apply']],
-        'student' => ['Student', 'student', []],
+        'applicant' => ['Applicant', 'applicant', ['applications.apply', 'fees.pay']],
+        'student' => ['Student', 'student', ['fees.pay']],
     ],
 ];

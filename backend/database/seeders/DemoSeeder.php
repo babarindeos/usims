@@ -8,6 +8,8 @@ use App\Modules\Admissions\Models\ClearanceUnit;
 use App\Modules\Admissions\Models\DocumentType;
 use App\Modules\Curriculum\Models\Course;
 use App\Modules\Curriculum\Models\CurriculumVersion;
+use App\Modules\Finance\Models\FeeItem;
+use App\Modules\Finance\Models\FeeSchedule;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\RoleGrant;
 use App\Modules\Identity\Models\User;
@@ -49,6 +51,7 @@ class DemoSeeder extends Seeder
             ['registry', 'Registry', 'Officer', 'registry_officer', null],
             ['planning', 'Planning', 'Officer', 'academic_planning_officer', null],
             ['bursary', 'Bursary', 'Officer', 'bursary_officer', null],
+            ['bursar', 'The', 'Bursar', 'bursar', null],
             ['cscofficer', 'Department', 'Officer', 'department_officer', $csc->id],
             ['cschod', 'Head', 'Computing', 'head_of_department', $csc->id],
             ['committee', 'Admissions', 'Committee', 'admissions_committee', null],
@@ -73,6 +76,25 @@ class DemoSeeder extends Seeder
 
         $session = $this->academicSetup($persons, $csc, $mts);
         $this->admissions($session, $reg, $bur, $med);
+        $this->fees($session);
+    }
+
+    /** A draft school fees schedule for Bursary to review and submit. Amounts are illustrative only. */
+    private function fees(AcademicSession $session): void
+    {
+        $schedule = FeeSchedule::create([
+            'academic_session_id' => $session->id, 'name' => 'Undergraduate school fees', 'version' => 1, 'status' => 'draft',
+            'due_on' => '2026-12-31', 'late_fee_amount' => 5000, 'late_fee_after' => '2027-01-31',
+            'installments' => [['label' => 'First instalment', 'percent' => 60], ['label' => 'Balance', 'percent' => 40]],
+            'created_by' => User::where('email', 'bursary@usims.test')->value('id'),
+        ]);
+        $lines = [
+            ['TUITION', 45000, true, []], ['REGISTRATION', 5000, true, []], ['ICT', 7500, true, []], ['LIBRARY', 3000, true, []],
+            ['MEDICAL', 4000, true, ['entry' => 'new']], ['ID_CARD', 2000, true, ['entry' => 'new']], ['HOSTEL', 30000, false, []],
+        ];
+        foreach ($lines as $i => [$code, $amount, $mandatory, $conditions]) {
+            $schedule->lines()->create(['fee_item_id' => FeeItem::where('code', $code)->value('id'), 'amount' => $amount, 'mandatory' => $mandatory, 'conditions' => $conditions, 'sort_order' => $i]);
+        }
     }
 
     /** An open UTME exercise for B.Sc. Computer Science with clearance units mapped to demo offices. */

@@ -1,10 +1,12 @@
 // Sidebar entries. Each shows when the user holds its permission somewhere; the API still checks scope.
 // Applicant-only accounts see the applicant entries; everyone else sees the staff entries.
-export type NavItem = { to: string; label: string; permission?: string; section: string; audience?: 'applicant' | 'staff' }
+export type NavItem = { to: string; label: string; permission?: string; section: string; portalRole?: string }
 
-export const APPLICANT_NAV: NavItem[] = [
-  { to: '/applicant', label: 'My applications', section: 'Admission', audience: 'applicant' },
-  { to: '/notifications', label: 'Notifications', section: 'Admission', audience: 'applicant' },
+/** Self-service entries for applicant and student accounts, shown by the portal roles held. */
+export const PORTAL_NAV: NavItem[] = [
+  { to: '/applicant', label: 'My applications', section: 'My portal', portalRole: 'applicant' },
+  { to: '/fees', label: 'My fees and payments', section: 'My portal' },
+  { to: '/notifications', label: 'Notifications', section: 'My portal' },
 ]
 
 export const NAV: NavItem[] = [
@@ -23,10 +25,18 @@ export const NAV: NavItem[] = [
   { to: '/admissions/exercises', label: 'Admission exercises', permission: 'admissions.view', section: 'Admissions' },
   { to: '/admissions/applications', label: 'Applications', permission: 'admissions.view', section: 'Admissions' },
   { to: '/admissions/lists', label: 'Admission lists', permission: 'admissions.view', section: 'Admissions' },
-  { to: '/admissions/payments', label: 'Payment verification', permission: 'admission_payments.verify', section: 'Admissions' },
   { to: '/admissions/offers', label: 'Offers and matriculation', permission: 'admissions.view', section: 'Admissions' },
   { to: '/admissions/clearance', label: 'Clearance', permission: 'clearance.review', section: 'Admissions' },
   { to: '/admissions/config', label: 'Admissions configuration', permission: 'admissions.configure', section: 'Admissions' },
+
+  { to: '/finance', label: 'Bursary dashboard', permission: 'finance.reports', section: 'Bursary' },
+  { to: '/finance/schedules', label: 'Fee schedules', permission: 'fees.view', section: 'Bursary' },
+  { to: '/finance/invoices', label: 'Invoices', permission: 'invoices.view', section: 'Bursary' },
+  { to: '/finance/payments', label: 'Payments', permission: 'payments.view', section: 'Bursary' },
+  { to: '/finance/verification', label: 'Bank payment verification', permission: 'payments.verify', section: 'Bursary' },
+  { to: '/finance/refunds', label: 'Refunds', permission: 'payments.view', section: 'Bursary' },
+  { to: '/finance/reconciliation', label: 'Reconciliation', permission: 'reconciliation.manage', section: 'Bursary' },
+  { to: '/finance/config', label: 'Fee items and gateways', permission: 'fees.view', section: 'Bursary' },
 
   { to: '/students', label: 'Student records', permission: 'students.view', section: 'Records' },
   { to: '/persons', label: 'Person records', permission: 'persons.view', section: 'Records' },

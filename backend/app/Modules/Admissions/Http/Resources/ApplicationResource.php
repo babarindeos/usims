@@ -2,6 +2,7 @@
 
 namespace App\Modules\Admissions\Http\Resources;
 
+use App\Modules\Finance\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -66,6 +67,8 @@ class ApplicationResource extends JsonResource
                 'id' => $pay->uuid, 'purpose' => $pay->purpose, 'amount' => (float) $pay->amount, 'status' => $pay->status,
                 'reference' => $pay->reference, 'paid_on' => $pay->paid_on?->toDateString(), 'remarks' => $pay->remarks,
                 'evidence_id' => $pay->evidence?->uuid,
+                // The Finance invoice behind this fee, for paying it online from the fees portal.
+                'invoice_id' => $pay->invoice_id ? Invoice::whereKey($pay->invoice_id)->value('uuid') : null,
             ])),
             'screenings' => $this->whenLoaded('screenings', fn () => $this->screenings->take(5)->map(fn ($s) => [
                 'outcome' => $s->outcome, 'checks' => $s->checks, 'at' => $s->created_at->toIso8601String(),

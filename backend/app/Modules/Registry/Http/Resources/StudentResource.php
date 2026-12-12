@@ -32,9 +32,9 @@ class StudentResource extends JsonResource
             'status' => $this->status,
             'matriculated_at' => $this->matriculated_at->toIso8601String(),
             'curriculum' => $this->whenLoaded('curriculum', fn () => $this->curriculum ? ['id' => $this->curriculum->uuid, 'version' => $this->curriculum->version, 'title' => $this->curriculum->title] : null),
-            'admission_no' => $this->whenLoaded('offer', fn () => $this->offer->admission_no),
-            'next_of_kin' => $this->whenLoaded('offer', fn () => $this->offer->application?->next_of_kin),
-            'onboarding' => $this->whenLoaded('offer', fn () => $this->offer->onboarding),
+            'admission_no' => $this->whenLoaded('offer', fn () => $this->offer?->admission_no),
+            'next_of_kin' => $this->whenLoaded('offer', fn () => $this->offer?->application?->next_of_kin),
+            'onboarding' => $this->whenLoaded('offer', fn () => $this->offer?->onboarding),
             'identifiers' => $this->whenLoaded('statusHistory', fn () => $p->identifiers()->orderBy('issued_at')->get()->map(fn ($i) => [
                 'type' => $i->type, 'value' => $i->value, 'issued_at' => $i->issued_at->toIso8601String(), 'superseded_at' => $i->superseded_at?->toIso8601String(),
             ])),

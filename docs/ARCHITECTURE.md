@@ -132,9 +132,31 @@ Viewing a person record writes an `access_logs` row.
 - `layout/AppShell.tsx` — sidebar built from the user's permissions, responsive to phone width
 - `modules/<area>/` — pages per backend module
 
-## Integration pattern (from M4)
+## Finance (M4)
 
-Outbound integrations (payment gateways, Moodle, SMS) will write an outbox row in the same
-transaction as the business change; a queued job delivers it idempotently with retries. No
-integration is simulated: unconfigured channels are recorded as skipped (see SMS in
-`NotificationService`).
+- `FeeAssessment` decides which schedule lines apply to a student from facts (programme, org-unit
+  ancestors, level, admission category, study mode, residency, new or returning); the facts are
+  stored on the invoice snapshot so later schedule changes never alter an issued invoice.
+- `InvoiceService` issues invoices and only ever appends lines; totals and status are recomputed
+  from lines and payments. `LedgerService` writes debit and credit entries (append-only trigger).
+- Payments: every attempt is a `payment_transactions` row. `PaymentService::settle` is the only
+  place money is posted: it locks the row, returns early if it is no longer pending, then writes
+  status, invoice payment, receipt and ledger credit in one database transaction, and raises
+  `PaymentSucceeded` (and `InvoiceSettled` when the balance reaches zero) after commit. Webhooks,
+  the payer's return page, the requery job and Bursary's "check" button all go through `verify`,
+  which asks the gateway server to server; nothing trusts a redirect or an unsigned payload.
+- Gateways implement `Finance\Gateways\PaymentGateway` (`initiate`, `verify`, `webhookReferences`).
+  Credentials come from `config/services.php` (environment only). `payment_gateways` rows hold only
+  the enabled switch; `bank` is a manual method verified by a second officer.
+- Admissions reaches Finance through `InvoiceService` and `PaymentService`, and Finance events
+  (`InvoiceSettled`, `BankPaymentRejected`) update `admission_payments`; Finance never writes
+  admissions tables.
+
+## Integration pattern
+
+Inbound gateway notifications are authenticated (signature) or confirmed by requery before use,
+and posting is idempotent. Calls that start a payment are made while the payer waits, and a
+failure is shown to them rather than retried. Background integrations (Moodle from M5) will run
+as queued, idempotent jobs with retries and a mapping table. No integration is simulated:
+unconfigured channels are recorded as skipped or shown as not configured (see SMS in
+`NotificationService` and the gateway screen).

@@ -16,7 +16,7 @@ const draft: Application = {
   applicant: { id: 'pe1', person_no: 'PER-1', full_name: 'Okafor, Ada', title: null, surname: 'Okafor', first_name: 'Ada', other_names: null, date_of_birth: null, gender: null, nationality: null, state_of_origin: null, lga: null, email: 'ada@example.test', phone: null, address: null },
   choice: null, second_choice: null, next_of_kin: {}, jamb: { reg_no: null, year: null, score: null, subjects: [] },
   screening_outcome: null, screened_at: null, submitted_at: null, sittings: [], education: [], documents: [],
-  payments: [{ id: 'pay1', purpose: 'application_fee', amount: 2000, status: 'awaiting_payment', reference: null, paid_on: null, remarks: null, evidence_id: null }],
+  payments: [{ id: 'pay1', purpose: 'application_fee', amount: 2000, status: 'awaiting_payment', reference: null, paid_on: null, remarks: null, evidence_id: null, invoice_id: null }],
   history: [], missing: ['Programme choice', "Document: O'Level result", 'Application fee payment'], offer: null,
 }
 
@@ -43,7 +43,7 @@ describe('applicant application form', () => {
     expect(await screen.findByText('Application fee payment')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Submit application' })).toBeDisabled()
     expect(screen.getByLabelText('JAMB registration number')).toBeInTheDocument()
-    expect(screen.getByText(/Online payment is not configured/)).toBeInTheDocument()
+    expect(screen.getByText(/Bursary checks it against the bank statement/)).toBeInTheDocument()
   })
 
   it('shows the offer letter and the acceptance declaration once offered', async () => {

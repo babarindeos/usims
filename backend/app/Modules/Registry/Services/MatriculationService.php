@@ -69,6 +69,7 @@ class MatriculationService
                 'admission_category_id' => $application->exercise->admission_category_id, 'admission_session_id' => $session->id,
                 'curriculum_version_id' => $this->curriculumFor($offer->programme_id, $session->starts_on),
                 'entry_level' => $offer->entry_level, 'current_level' => $offer->entry_level,
+                'study_mode' => $offer->programme->studyModes()->orderBy('study_modes.id')->value('code'),
                 'status' => 'matriculated', 'matriculated_at' => now(), 'matriculated_by' => $by?->id,
             ]);
             $this->identifiers->issue($application->person, 'STU', $studentNo, 'Student record created');

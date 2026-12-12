@@ -131,7 +131,29 @@ Settings used: `teaching_eligible_categories` (default `["academic"]`), `lms_sho
 Settings used: `admission_letter_template`, `auto_matriculate` (default false). Identifier
 sequences: `APP`, `ADM`, `STU`, `matric:<prefix>`.
 
+### Finance
+| Table | Purpose |
+| --- | --- |
+| fee_categories, fee_items | named charges; codes fixed; items reference a category |
+| fee_schedules | session, name, version, `based_on_id`, status (draft, in_review, returned, approved, rejected, retired), due date, late charge and date, instalments JSON |
+| fee_schedule_lines | item, amount, compulsory flag, conditions JSON; trigger rejects changes unless the schedule is draft or returned |
+| payment_gateways | `bank`, `paystack`, `remita` with an enabled flag only (keys live in the environment) |
+| invoices | invoice number, person, student, session, schedule, purpose, total, amount paid, status (unpaid, part_paid, paid, cancelled), snapshot JSON; partial unique index allows one live invoice per student per schedule |
+| invoice_lines | charges, adjustments and late charges as signed amounts; append-only (trigger) |
+| fee_adjustments | waiver, scholarship, discount or sponsorship requests with approval status |
+| payment_transactions | our reference, gateway and gateway reference (unique per gateway while not failed), amount, amount received, refunded amount, status, evidence, verification response, reconciliation status; deletes rejected by trigger |
+| payment_events | every initiation, webhook, requery and manual review with signature result; append-only |
+| receipts | one per successful transaction; append-only |
+| ledger_entries | debit and credit per person, invoice and transaction; append-only |
+| refunds | requested amount and reason, approval status, payout reference |
+| reconciliation_runs, reconciliation_lines | imported reports and the outcome of each line |
+
+`students.study_mode` was added for fee conditions, and `students.admission_offer_id` is now
+nullable for students loaded from a legacy record. `admission_payments.invoice_id` links admission
+fees to their invoice. Settings: `home_nationality`, `bank_payment_instructions`. Identifier
+sequences: `invoice:YYYY`, `receipt:YYYY`, `payment`.
+
 ## Planned (later milestones)
 
-The rest of the lifecycle spine (invoices, payments, registrations, results, Moodle mappings, outbox) is specified in the
+The rest of the lifecycle spine (registrations, results, Moodle mappings) is specified in the
 architecture review and is added module by module, each with its migration and this file updated.

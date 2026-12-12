@@ -150,8 +150,8 @@ Staff:
 | POST | /admission-applications/{uuid}/{screen\|recommend\|hold\|reject\|open-corrections\|close-corrections} | admissions.process; `{reason}` where required |
 | POST | /admission-applications/{uuid}/change-programme | admissions.change_programme; `{exercise_programme_id, reason}` |
 | GET / PATCH | /admission-documents/{uuid} | download (owner or staff in scope) / review `{status, remarks?}` |
-| GET | /admission-payments?status= | admission_payments.verify |
-| POST | /admission-payments/{uuid}/review | admission_payments.verify; `{approve, remarks?}` |
+| GET | /admission-payments?status= | admission_payments.verify (the Bursary queue now uses /payments) |
+| POST | /admission-payments/{uuid}/review | admission_payments.verify; `{approve, remarks?}`, delegates to the Finance bank review |
 | GET / POST | /admission-lists[/{uuid}] | admissions.view / admissions.lists |
 | POST / DELETE | /admission-lists/{uuid}/entries[/{application}] | admissions.lists; `{applications: [uuid]}` |
 | POST | /admission-lists/{uuid}/submit | admissions.lists; starts `admission_approval` |
@@ -162,3 +162,55 @@ Staff:
 | GET | /students?q=&programme=&level=&status=&session= | students.view, filtered to scope |
 | GET | /students/{uuid} | students.view |
 | POST | /students/{uuid}/status | students.manage; `{status, reason, effective_on?}` |
+
+## Finance (M4)
+
+Public:
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | /payments/webhooks/{paystack\|remita} | Paystack: `x-paystack-signature` HMAC-SHA512 of the body with the secret key, else 401. Remita: list of `{rrr}`; each is requeried before anything is posted. Replays are harmless |
+
+Payer portal (permission fees.pay; own records only):
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | /my/finance | student facts, invoices, schedules the student can request with applicable lines, statement, payment methods, bank instructions |
+| POST | /my/invoices | `{schedule_id, optional_lines?: [line id]}` (matriculated or active students) |
+| GET | /my/invoices/{uuid} | with lines, payments, `minimum_payment`, `gateways`, `accepts_bank` |
+| POST | /my/invoices/{uuid}/pay | `{gateway, amount?}` returns `{reference, authorization_url}`; 422 if the method is not available |
+| POST | /my/invoices/{uuid}/bank-payments | multipart `{amount, reference, paid_on, file}` |
+| POST | /my/payments/{reference}/confirm | asks the gateway, returns the payment and `invoice_id` |
+| GET | /receipts/{uuid} | the payer, or staff with payments.view |
+
+Staff:
+
+| Method | Path | Permission |
+| --- | --- | --- |
+| GET / POST / PATCH | /fee-categories[/{id}], /fee-items[/{id}] | read: signed in; write: fees.configure |
+| GET | /payment-gateways | payments.view; configured flag, webhook URL, unreconciled count |
+| PATCH | /payment-gateways/{code} | gateways.manage; `{enabled}`, refused without keys |
+| GET / POST | /fee-schedules[?session=&status=] | fees.view / fees.configure |
+| GET / PATCH | /fee-schedules/{uuid} | fees.view / fees.configure (draft or returned only) |
+| POST / PATCH / DELETE | /fee-schedules/{uuid}/lines[/{id}] | fees.configure; `{fee_item, amount, mandatory?, conditions?}` |
+| POST | /fee-schedules/{uuid}/submit | fees.configure; starts or resumes `fee_schedule_approval` |
+| POST | /fee-schedules/{uuid}/new-version | fees.configure |
+| POST | /fee-schedules/{uuid}/retire | fees.approve; `{reason}` |
+| GET | /fee-schedules/{uuid}/preview?student= | fees.view; applicable lines for a matric or student number |
+| GET | /invoices?q=&status=&purpose=&session=&schedule=&adjustment= | invoices.view, filtered to scope (paginated) |
+| POST | /invoices/generate | invoices.manage; `{schedule_id, programme_id?, level?}` returns issued and skipped |
+| GET | /invoices/{uuid} | invoices.view |
+| POST | /invoices/{uuid}/cancel | invoices.manage; `{reason}`, unpaid invoices only |
+| POST | /invoices/{uuid}/adjustments | invoices.manage; `{kind, amount, sponsor?, reason}` starts `fee_adjustment_approval` |
+| GET | /students/{uuid}/statement | invoices.view |
+| GET | /payments?q=&status=&gateway=&reconciliation= | payments.view, filtered to scope (paginated) |
+| GET | /payments/{uuid} | payments.view; with events and refunds |
+| POST | /payments/{uuid}/verify | payments.verify; requery an online payment |
+| POST | /payments/{uuid}/review | payments.verify; `{approve, remarks?}` bank payments; not by the person who recorded it |
+| GET | /payments/{uuid}/evidence | payments.view |
+| POST | /payments/{uuid}/refunds | refunds.request; `{amount, reason}` starts `refund_approval` |
+| GET | /refunds?status= | payments.view |
+| POST | /refunds/{uuid}/process | refunds.process; `{reference}` after the money is sent |
+| GET / POST | /reconciliation | reconciliation.manage; POST multipart `{gateway, file}` (CSV) |
+| GET | /reconciliation/{uuid} | reconciliation.manage |
+| GET | /finance/dashboard?session= | finance.reports |

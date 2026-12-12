@@ -10,6 +10,9 @@ import { useMutate } from '../../lib/useMutate'
 const SUBJECT_PAGES: Record<string, { label: string; path: (uuid: string) => string }> = {
   AdmissionList: { label: 'Review the admission list', path: u => `/admissions/lists/${u}` },
   CurriculumVersion: { label: 'Review the curriculum', path: u => `/academic/curricula/${u}` },
+  FeeSchedule: { label: 'Review the fee schedule', path: u => `/finance/schedules/${u}` },
+  FeeAdjustment: { label: 'Open the invoice', path: u => `/finance/invoices?adjustment=${u}` },
+  Refund: { label: 'Review refunds', path: () => '/finance/refunds?status=in_review' },
 }
 
 export function ApprovalDetailPage() {

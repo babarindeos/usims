@@ -1,9 +1,21 @@
 import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../app/auth'
 import { useBranding } from '../../app/branding'
 import { Button, ErrorNotice, TextField } from '../../design-system'
-import { ApiError } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
+
+const SSO_ERRORS: Record<string, string> = {
+  no_account: 'Your institutional account is not linked to a USIMS account yet. Ask the ICT office to create one with the same email address.',
+  email_not_verified: 'The identity provider did not confirm your email address, so USIMS cannot match your account.',
+  account_suspended: 'Your USIMS account is suspended. Contact the ICT office.',
+  account_disabled: 'Your USIMS account is disabled. Contact the ICT office.',
+  invalid_state: 'The sign-in link expired or was used twice. Please try again.',
+  provider_refused: 'Sign-in was cancelled or refused by the identity provider.',
+  provider_unreachable: 'The institutional sign-in service cannot be reached right now. Try again or use your password.',
+  sign_in_failed: 'Institutional sign-in failed. Please try again.',
+}
 
 export function LoginPage() {
   const { user, signIn } = useAuth()
@@ -14,6 +26,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  const sso = useQuery({ queryKey: ['oidc'], queryFn: () => api<{ data: { enabled: boolean; label: string | null } }>('/auth/oidc').then(r => r.data), staleTime: 300_000 })
+  const ssoError = params.get('sso_error')
 
   if (user) return <Navigate to="/" replace />
 
@@ -41,10 +55,17 @@ export function LoginPage() {
         </div>
         <form onSubmit={submit} className="space-y-4 rounded-lg border border-line bg-surface p-6">
           {params.get('verified') && <p role="status" className="rounded-md border border-ok/30 bg-ok/5 px-3 py-2 text-sm text-ok">Your email is verified. Sign in to continue your application.</p>}
+          {ssoError && <p role="alert" className="rounded-md border border-bad/30 bg-bad/5 px-3 py-2 text-sm text-bad">{SSO_ERRORS[ssoError] ?? SSO_ERRORS.sign_in_failed}</p>}
+          {sso.data?.enabled && (
+            <>
+              <a href="/auth/oidc/redirect" className="flex w-full items-center justify-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90">{sso.data.label || 'Sign in with your institution account'}</a>
+              <p className="text-center text-xs text-muted">or use your USIMS password</p>
+            </>
+          )}
           <ErrorNotice error={error} />
           <TextField label="Email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
           <TextField label="Password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
-          <Button type="submit" busy={busy} className="w-full">Sign in</Button>
+          <Button type="submit" busy={busy} variant={sso.data?.enabled ? 'secondary' : 'primary'} className="w-full">Sign in</Button>
         </form>
         <p className="mt-4 text-center text-sm text-muted">Applying for admission? <Link to="/register" className="font-medium text-brand">Create an applicant account</Link></p>
       </div>

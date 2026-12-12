@@ -36,6 +36,20 @@ return [
     ],
 
     // Payment gateways (M4). Keys come from the environment only; never commit them.
+    // Moodle web services (M5). Leave blank until the LMS is ready; USIMS then shows Moodle as not configured.
+    'moodle' => [
+        'url' => env('MOODLE_URL'),
+        'token' => env('MOODLE_TOKEN'),
+    ],
+
+    // Institutional sign-on (Keycloak or another OpenID Connect provider). Blank means password sign-in only.
+    'oidc' => [
+        'issuer' => env('OIDC_ISSUER'), // e.g. https://sso.example.edu/realms/university
+        'client_id' => env('OIDC_CLIENT_ID'),
+        'client_secret' => env('OIDC_CLIENT_SECRET'),
+        'label' => env('OIDC_LABEL', 'Sign in with your institution account'),
+    ],
+
     'paystack' => [
         'secret_key' => env('PAYSTACK_SECRET_KEY'),
         'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),

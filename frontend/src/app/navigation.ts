@@ -6,6 +6,7 @@ export type NavItem = { to: string; label: string; permission?: string; section:
 export const PORTAL_NAV: NavItem[] = [
   { to: '/applicant', label: 'My applications', section: 'My portal', portalRole: 'applicant' },
   { to: '/fees', label: 'My fees and payments', section: 'My portal' },
+  { to: '/my-courses', label: 'My courses', section: 'My portal', portalRole: 'student' },
   { to: '/notifications', label: 'Notifications', section: 'My portal' },
 ]
 
@@ -38,12 +39,16 @@ export const NAV: NavItem[] = [
   { to: '/finance/reconciliation', label: 'Reconciliation', permission: 'reconciliation.manage', section: 'Bursary' },
   { to: '/finance/config', label: 'Fee items and gateways', permission: 'fees.view', section: 'Bursary' },
 
+  { to: '/registrations', label: 'Course registrations', permission: 'registration.view', section: 'Registration' },
+  { to: '/registration-policies', label: 'Registration policies', permission: 'registration.view', section: 'Registration' },
+
   { to: '/students', label: 'Student records', permission: 'students.view', section: 'Records' },
   { to: '/persons', label: 'Person records', permission: 'persons.view', section: 'Records' },
   { to: '/staff', label: 'Staff records', permission: 'staff.view', section: 'Records' },
 
   { to: '/users', label: 'Users and access', permission: 'users.view', section: 'Administration' },
   { to: '/roles', label: 'Roles and permissions', permission: 'users.view', section: 'Administration' },
+  { to: '/integrations/moodle', label: 'Moodle integration', permission: 'integrations.view', section: 'Administration' },
   { to: '/audit', label: 'Audit trail', permission: 'audit.view', section: 'Administration' },
   { to: '/settings/branding', label: 'Branding', permission: 'settings.manage', section: 'Administration' },
 ]

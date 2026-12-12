@@ -2,12 +2,14 @@
 
 use App\Modules\Identity\Http\Controllers\AuthController;
 use App\Modules\Identity\Http\Controllers\GrantController;
+use App\Modules\Identity\Http\Controllers\OidcController;
 use App\Modules\Identity\Http\Controllers\PersonController;
 use App\Modules\Identity\Http\Controllers\RoleController;
 use App\Modules\Identity\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::get('auth/oidc', [OidcController::class, 'status']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);

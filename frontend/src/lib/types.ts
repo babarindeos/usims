@@ -57,6 +57,8 @@ export type Semester = {
   ends_on: string
   registration_opens_on: string | null
   registration_closes_on: string | null
+  add_drop_opens_on?: string | null
+  add_drop_closes_on?: string | null
   status: string
 }
 

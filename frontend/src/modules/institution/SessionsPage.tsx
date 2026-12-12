@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../app/auth'
 import { Button, Card, ErrorNotice, PageHeader, Spinner, StatusBadge, TextField, formatDate } from '../../design-system'
 import { api, ApiError } from '../../lib/api'
-import type { AcademicSession } from '../../lib/types'
+import type { AcademicSession, Semester } from '../../lib/types'
 import { useMutate } from '../../lib/useMutate'
 
 const PROCESSES = ['application', 'admission', 'registration', 'course_registration', 'examination', 'result_processing']
@@ -81,10 +81,7 @@ function SessionCard({ session, manage }: { session: AcademicSession; manage: bo
       {session.semesters.length ? (
         <ul className="divide-y divide-line text-sm">
           {session.semesters.map(s => (
-            <li key={s.id} className="flex flex-wrap justify-between gap-2 py-2">
-              <span className="font-medium">{s.name} <span className="text-muted">({s.code})</span></span>
-              <span className="text-muted">{formatDate(s.starts_on)} to {formatDate(s.ends_on)} · registration {formatDate(s.registration_opens_on)} to {formatDate(s.registration_closes_on)}</span>
-            </li>
+            <SemesterRow key={s.id} semester={s} editable={editable} />
           ))}
         </ul>
       ) : <p className="text-sm text-muted">No semesters yet.</p>}
@@ -102,3 +99,36 @@ function SessionCard({ session, manage }: { session: AcademicSession; manage: bo
   )
 }
 
+
+/** A semester with its course registration and add/drop windows, editable while the session is open. */
+function SemesterRow({ semester: s, editable }: { semester: Semester; editable: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [f, setF] = useState({ registration_opens_on: s.registration_opens_on ?? '', registration_closes_on: s.registration_closes_on ?? '', add_drop_opens_on: s.add_drop_opens_on ?? '', add_drop_closes_on: s.add_drop_closes_on ?? '', status: s.status })
+  const save = useMutate<Record<string, string | null>>('PATCH', `/semesters/${s.id}`, [['sessions']])
+  const err = save.error instanceof ApiError ? save.error : null
+  const blank = (v: string) => v || null
+  return (
+    <li className="py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-medium">{s.name} <span className="text-muted">({s.code})</span> <StatusBadge status={s.status} /></span>
+        <span className="text-muted">{formatDate(s.starts_on)} to {formatDate(s.ends_on)} · registration {formatDate(s.registration_opens_on)} to {formatDate(s.registration_closes_on)} · add/drop {formatDate(s.add_drop_opens_on)} to {formatDate(s.add_drop_closes_on)}</span>
+        {editable && <Button variant="ghost" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Edit windows'}</Button>}
+      </div>
+      {open && (
+        <form className="mt-2 grid gap-2 sm:grid-cols-6 sm:items-end" onSubmit={e => { e.preventDefault(); save.mutate({ registration_opens_on: blank(f.registration_opens_on), registration_closes_on: blank(f.registration_closes_on), add_drop_opens_on: blank(f.add_drop_opens_on), add_drop_closes_on: blank(f.add_drop_closes_on), status: f.status }, { onSuccess: () => setOpen(false) }) }}>
+          <TextField label="Registration opens" type="date" value={f.registration_opens_on} onChange={e => setF({ ...f, registration_opens_on: e.target.value })} />
+          <TextField label="Registration closes" type="date" value={f.registration_closes_on} onChange={e => setF({ ...f, registration_closes_on: e.target.value })} error={err?.fieldError('registration_closes_on')} />
+          <TextField label="Add/drop opens" type="date" value={f.add_drop_opens_on} onChange={e => setF({ ...f, add_drop_opens_on: e.target.value })} />
+          <TextField label="Add/drop closes" type="date" value={f.add_drop_closes_on} onChange={e => setF({ ...f, add_drop_closes_on: e.target.value })} error={err?.fieldError('add_drop_closes_on')} />
+          <label className="text-sm"><span className="mb-1 block font-medium">Semester status</span>
+            <select aria-label="Semester status" className="w-full rounded-md border border-line bg-surface px-2 py-2 text-sm" value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>
+              {['planned', 'active', 'closed'].map(x => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+          <Button type="submit" busy={save.isPending}>Save</Button>
+          {save.error && !err?.fieldError('registration_closes_on') && <div className="sm:col-span-6"><ErrorNotice error={save.error} /></div>}
+        </form>
+      )}
+    </li>
+  )
+}

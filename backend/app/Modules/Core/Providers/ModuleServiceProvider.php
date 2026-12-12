@@ -16,8 +16,17 @@ use App\Modules\Finance\Listeners\FinanceWorkflowListener;
 use App\Modules\Finance\Listeners\NotifyPaymentReceived;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\AccessService;
+use App\Modules\Lms\Listeners\QueueMoodleSync;
+use App\Modules\Offerings\Events\OfferingPublished;
+use App\Modules\Offerings\Events\StaffAssigned;
+use App\Modules\Offerings\Events\StaffAssignmentEnded;
 use App\Modules\Offerings\Listeners\FlagAssignmentsOnStaffChange;
+use App\Modules\Registration\Events\CourseRegistrationApproved;
+use App\Modules\Registration\Events\RegistrationChanged;
+use App\Modules\Registration\Listeners\RegistrationWorkflowListener;
 use App\Modules\Registry\Events\StudentMatriculated;
+use App\Modules\Registry\Events\StudentStatusChanged;
+use App\Modules\Registry\Listeners\ActivateOnRegistration;
 use App\Modules\Registry\Listeners\GrantStudentAccess;
 use App\Modules\Registry\Listeners\MatriculateWhenCleared;
 use App\Modules\Staff\Events\StaffStatusChanged;
@@ -35,7 +44,7 @@ use Illuminate\Support\ServiceProvider;
 /** Wires every module: migrations, routes, the scoped permission gate and shared services. */
 class ModuleServiceProvider extends ServiceProvider
 {
-    public const MODULES = ['Identity', 'Institution', 'Audit', 'Workflow', 'Notifications', 'Programmes', 'Staff', 'Curriculum', 'Offerings', 'Admissions', 'Registry', 'Finance'];
+    public const MODULES = ['Identity', 'Institution', 'Audit', 'Workflow', 'Notifications', 'Programmes', 'Staff', 'Curriculum', 'Offerings', 'Admissions', 'Registry', 'Finance', 'Registration', 'Lms'];
 
     public function register(): void
     {
@@ -81,5 +90,11 @@ class ModuleServiceProvider extends ServiceProvider
         Event::listen(BankPaymentRejected::class, SyncAdmissionPayment::class);
         Event::listen(PaymentSucceeded::class, NotifyPaymentReceived::class);
         Event::listen(BankPaymentRejected::class, NotifyPaymentReceived::class);
+        Event::listen(WorkflowStageChanged::class, RegistrationWorkflowListener::class);
+        // Order matters: the student is activated (and provisioned) before enrolments are queued.
+        Event::listen(CourseRegistrationApproved::class, ActivateOnRegistration::class);
+        foreach ([CourseRegistrationApproved::class, RegistrationChanged::class, StudentStatusChanged::class, OfferingPublished::class, StaffAssigned::class, StaffAssignmentEnded::class] as $event) {
+            Event::listen($event, QueueMoodleSync::class);
+        }
     }
 }

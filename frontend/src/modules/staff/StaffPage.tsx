@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../../app/auth'
-import { Button, Card, DataTable, ErrorNotice, PageHeader, SelectField, StatusBadge, TextField } from '../../design-system'
+import { Button, Card, DataTable, PageHeader, SelectField, StatusBadge, TextField } from '../../design-system'
 import { api, ApiError, qs } from '../../lib/api'
 import type { Paginated, Person, StaffMember } from '../../lib/types'
 import { useMutate } from '../../lib/useMutate'
-import { askReason, label, useAcademicUnits } from '../academic/shared'
+import { label, useAcademicUnits } from '../academic/shared'
 
 const CATEGORIES = ['academic', 'administrative', 'technical', 'professional', 'management', 'contract', 'temporary']
 const STATUSES = ['active', 'on_leave', 'suspended', 'exited']
@@ -15,11 +16,10 @@ export function StaffPage() {
   const [filters, setFilters] = useState({ q: '', status: '', category: '' })
   const [creating, setCreating] = useState(false)
   const rows = useQuery({ queryKey: ['staff', filters], queryFn: () => api<Paginated<StaffMember>>(`/staff${qs(filters)}`) })
-  const update = useMutate<{ id: string; employment_status: string; reason: string }>('PATCH', b => `/staff/${b.id}`, [['staff'], ['offerings']])
 
   return (
     <>
-      <PageHeader title="Staff records" description="The staff list used for course allocation. The full HR module replaces manual entry in a later milestone."
+      <PageHeader title="Staff records" description="Staff master records. Open a record to update employment details, qualifications, and to record promotions, transfers, leave or exits."
         actions={can('staff.manage') && <Button onClick={() => setCreating(!creating)}>{creating ? 'Close' : 'Add staff'}</Button>} />
       {creating && <StaffForm onDone={() => setCreating(false)} />}
       <Card>
@@ -32,19 +32,13 @@ export function StaffPage() {
             <option value="">All</option>{STATUSES.map(c => <option key={c} value={c}>{label(c)}</option>)}
           </SelectField>
         </div>
-        <ErrorNotice error={update.error} />
         <DataTable rows={rows.data?.data} loading={rows.isLoading} rowKey={r => r.id} empty="No staff records in your scope." columns={[
           { key: 'no', header: 'Staff no.', render: r => <span className="font-mono text-xs">{r.staff_no}</span> },
-          { key: 'name', header: 'Name', render: r => r.person?.full_name },
+          { key: 'name', header: 'Name', render: r => <Link className="text-brand" to={`/staff/${r.id}`}>{r.person?.full_name}</Link> },
           { key: 'dept', header: 'Unit', render: r => r.department?.name },
           { key: 'cat', header: 'Category', render: r => label(r.category) },
           { key: 'rank', header: 'Rank', render: r => r.rank ?? '—' },
-          { key: 'status', header: 'Status', render: r => r.can_manage ? (
-            <select aria-label={`Status of ${r.staff_no}`} value={r.employment_status} className="rounded border border-line bg-surface px-1 py-0.5 text-xs"
-              onChange={e => { const reason = askReason(`Reason for changing ${r.person?.full_name} to ${label(e.target.value).toLowerCase()}`); if (reason) update.mutate({ id: r.id, employment_status: e.target.value, reason }) }}>
-              {STATUSES.map(s => <option key={s} value={s}>{label(s)}</option>)}
-            </select>
-          ) : <StatusBadge status={r.employment_status} /> },
+          { key: 'status', header: 'Status', render: r => <StatusBadge status={r.employment_status} /> },
         ]} />
       </Card>
     </>

@@ -15,6 +15,11 @@ class StaffRequest extends FormRequest
         }
     }
 
+    public function messages(): array
+    {
+        return ['employment_status.prohibited' => 'Change employment status by recording an employment event (leave, suspension, exit and so on).'];
+    }
+
     public function rules(): array
     {
         $staff = $this->route('staff');
@@ -38,8 +43,17 @@ class StaffRequest extends FormRequest
             'category' => [$req, Rule::in(Staff::CATEGORIES)],
             'rank' => ['nullable', 'string', 'max:100'],
             'institutional_email' => ['nullable', 'email', 'max:255', Rule::unique('staff', 'institutional_email')->ignore($staff?->id)],
-            'employment_status' => ['sometimes', Rule::in(Staff::STATUSES)],
-            'reason' => ['required_with:employment_status', 'nullable', 'string', 'max:500'],
+            // Status changes are employment events (leave, suspension, exit ...) with approval and history.
+            'employment_status' => ['prohibited'],
+            'appointment_no' => ['nullable', 'string', 'max:40', Rule::unique('staff', 'appointment_no')->ignore($staff?->id)],
+            'appointment_date' => ['nullable', 'date'],
+            'employment_type' => ['sometimes', Rule::in(Staff::EMPLOYMENT_TYPES)],
+            'cadre' => ['nullable', 'string', 'max:60'],
+            'grade_level' => ['nullable', 'string', 'max:20'],
+            'step' => ['nullable', 'integer', 'min:1', 'max:30'],
+            'position' => ['nullable', 'string', 'max:120'],
+            'reporting_officer_id' => ['nullable', 'string', 'exists:staff,uuid'],
+            'reason' => ['nullable', 'string', 'max:500'],
         ];
     }
 }

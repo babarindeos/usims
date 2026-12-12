@@ -22,6 +22,8 @@ use Illuminate\Validation\ValidationException;
 
 class StaffController extends Controller
 {
+    public const PROFILE = ['staff_no', 'category', 'rank', 'institutional_email', 'appointment_no', 'appointment_date', 'employment_type', 'cadre', 'grade_level', 'step', 'position', 'reporting_officer_id'];
+
     public function __construct(private StaffService $staff, private PersonService $persons, private AccessService $access) {}
 
     /** Lists staff in the departments where the user holds staff.view. */
@@ -47,7 +49,7 @@ class StaffController extends Controller
     {
         Gate::authorize('staff.view', $staff);
 
-        return new StaffResource($staff->load(['person', 'orgUnit']));
+        return new StaffResource($staff->load(['person', 'orgUnit', 'reportingOfficer.person', 'qualifications', 'events.recorder']));
     }
 
     public function store(StaffRequest $request): JsonResponse
@@ -55,7 +57,8 @@ class StaffController extends Controller
         $unit = Uuid::find(OrgUnit::class, $request->validated('org_unit_id'));
         Gate::authorize('staff.manage', $unit);
 
-        $data = $request->safe()->only(['staff_no', 'category', 'rank', 'institutional_email']) + ['org_unit_id' => $unit->id];
+        $data = $request->safe()->only(self::PROFILE) + ['org_unit_id' => $unit->id];
+        $data = $this->officer($data);
 
         if ($request->has('person_id')) {
             $person = Uuid::find(Person::class, $request->validated('person_id'));
@@ -82,7 +85,7 @@ class StaffController extends Controller
     public function update(StaffRequest $request, Staff $staff): StaffResource
     {
         Gate::authorize('staff.manage', $staff);
-        $data = $request->safe()->only(['staff_no', 'category', 'rank', 'institutional_email', 'employment_status']);
+        $data = $this->officer($request->safe()->only(self::PROFILE));
         if ($request->has('org_unit_id')) {
             $unit = Uuid::find(OrgUnit::class, $request->validated('org_unit_id'));
             Gate::authorize('staff.manage', $unit);
@@ -91,5 +94,14 @@ class StaffController extends Controller
         $this->staff->update($staff, $data, $request->validated('reason'));
 
         return new StaffResource($staff->load(['person', 'orgUnit']));
+    }
+
+    private function officer(array $data): array
+    {
+        if (array_key_exists('reporting_officer_id', $data)) {
+            $data['reporting_officer_id'] = $data['reporting_officer_id'] ? Staff::where('uuid', $data['reporting_officer_id'])->value('id') : null;
+        }
+
+        return $data;
     }
 }

@@ -49,7 +49,12 @@ import { StructurePage } from './modules/institution/StructurePage'
 import { StudentDetailPage } from './modules/registry/StudentDetailPage'
 import { StudentsPage } from './modules/registry/StudentsPage'
 import { BrandingPage } from './modules/settings/BrandingPage'
+import { StaffDetailPage, StaffEventsPage } from './modules/staff/StaffDetailPage'
 import { StaffPage } from './modules/staff/StaffPage'
+import { AttendancePage, ExamsPage, MyExamsPage } from './modules/exams/ExamsPage'
+import { MyResultsPage, StudentAcademicRecordPage } from './modules/results/AcademicRecordPage'
+import { ResultsConfigPage } from './modules/results/ResultsConfigPage'
+import { AmendmentsPage, ResultSheetDetailPage, ResultSheetsPage, ScoreSheetPage, TeachingPage } from './modules/results/ResultsPages'
 import { ApprovalDetailPage } from './modules/workflow/ApprovalDetailPage'
 import { ApprovalsPage } from './modules/workflow/ApprovalsPage'
 
@@ -123,6 +128,19 @@ export default function App() {
         <Route path="academic/config" element={<AcademicConfigPage />} />
         <Route path="persons" element={<PersonsPage />} />
         <Route path="staff" element={<StaffPage />} />
+        <Route path="staff/:id" element={<StaffDetailPage />} />
+        <Route path="hr/events" element={<StaffEventsPage />} />
+        <Route path="teaching" element={<TeachingPage />} />
+        <Route path="teaching/:offering" element={<ScoreSheetPage />} />
+        <Route path="results" element={<ResultSheetsPage />} />
+        <Route path="results/sheets/:id" element={<ResultSheetDetailPage />} />
+        <Route path="results/amendments" element={<AmendmentsPage />} />
+        <Route path="results/config" element={<ResultsConfigPage />} />
+        <Route path="students/:id/academic-record" element={<StudentAcademicRecordPage />} />
+        <Route path="my-results" element={<MyResultsPage />} />
+        <Route path="my-exams" element={<MyExamsPage />} />
+        <Route path="exams" element={<ExamsPage />} />
+        <Route path="exams/:id/attendance" element={<AttendancePage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:id" element={<UserDetailPage />} />
         <Route path="roles" element={<RolesPage />} />

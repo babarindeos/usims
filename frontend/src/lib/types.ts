@@ -194,6 +194,35 @@ export type StaffMember = {
   employment_status: string
   source: string
   can_manage: boolean
+  appointment_no?: string | null
+  appointment_date?: string | null
+  employment_type?: string
+  cadre?: string | null
+  grade_level?: string | null
+  step?: number | null
+  position?: string | null
+  confirmed_on?: string | null
+  exited_on?: string | null
+  exit_reason?: string | null
+  reporting_officer?: { id: string; staff_no: string; name: string | null } | null
+  qualifications?: { id: number; kind: string; title: string; institution: string | null; field: string | null; year: number | null }[]
+  events?: StaffEvent[]
+  can_record_events?: boolean
+}
+
+export type StaffEvent = {
+  id: string
+  type: string
+  effective_on: string
+  details: Record<string, string | number> | null
+  before: Record<string, string | number | null> | null
+  reason: string
+  status: string
+  recorded_by: string | null
+  recorded_at?: string
+  applied_at: string | null
+  staff?: { id: string; staff_no: string; name: string | null; department: string | null; status: string }
+  workflow?: { id: string; reference: string; status: string; current_stage: string | null } | null
 }
 
 export type StaffAssignment = {

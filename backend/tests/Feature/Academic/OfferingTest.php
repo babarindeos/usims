@@ -5,6 +5,7 @@ namespace Tests\Feature\Academic;
 use App\Modules\Institution\Models\Setting;
 use App\Modules\Offerings\Events\OfferingPublished;
 use App\Modules\Offerings\Models\CourseOffering;
+use Database\Seeders\HrSetupSeeder;
 use Illuminate\Support\Facades\Event;
 
 class OfferingTest extends AcademicTestCase
@@ -102,15 +103,20 @@ class OfferingTest extends AcademicTestCase
         $lecturer = $this->staff($csc, 'SP001');
         $this->postJson("/api/v1/offerings/{$id}/staff", ['staff_id' => $lecturer->uuid, 'role' => 'lecturer'])->assertCreated();
 
-        $hr = $this->userWith(['staff.manage', 'staff.view']);
-        $this->actingAs($hr)->patchJson("/api/v1/staff/{$lecturer->uuid}", ['employment_status' => 'exited'])->assertJsonValidationErrors('reason');
-        $this->patchJson("/api/v1/staff/{$lecturer->uuid}", ['employment_status' => 'exited', 'reason' => 'Resigned'])->assertOk();
+        $this->seed(HrSetupSeeder::class);
+        $hr = $this->userWith(['staff.manage', 'staff.view', 'staff.events']);
+        $manager = $this->userWith(['staff.view', 'staff.approve_events']);
+        $decide = function (string $type, string $reason) use ($hr, $manager, $lecturer) {
+            $flow = $this->actingAs($hr)->postJson("/api/v1/staff/{$lecturer->uuid}/events", ['type' => $type, 'effective_on' => '2026-11-01', 'reason' => $reason])->assertCreated()->json('data.workflow.id');
+            $this->actingAs($manager)->postJson("/api/v1/workflows/{$flow}/actions", ['action' => 'approve'])->assertOk();
+        };
+        $decide('suspension', 'Pending a disciplinary panel');
 
         $this->actingAs($officer);
         $this->getJson('/api/v1/offerings?flagged=1')->assertJsonPath('data.0.flagged_count', 1);
         $this->assertNotNull($this->getJson("/api/v1/offerings/{$id}")->json('data.staff.0.flagged_at'));
 
-        $this->actingAs($hr)->patchJson("/api/v1/staff/{$lecturer->uuid}", ['employment_status' => 'active', 'reason' => 'Rehired'])->assertOk();
+        $decide('reinstatement', 'Cleared by the panel');
         $this->actingAs($officer);
         $this->assertNull($this->getJson("/api/v1/offerings/{$id}")->json('data.staff.0.flagged_at'));
 

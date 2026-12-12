@@ -8,6 +8,7 @@ use App\Modules\Admissions\Models\ClearanceUnit;
 use App\Modules\Admissions\Models\DocumentType;
 use App\Modules\Curriculum\Models\Course;
 use App\Modules\Curriculum\Models\CurriculumVersion;
+use App\Modules\Exams\Models\ExamVenue;
 use App\Modules\Finance\Models\FeeItem;
 use App\Modules\Finance\Models\FeeSchedule;
 use App\Modules\Identity\Models\Role;
@@ -55,6 +56,9 @@ class DemoSeeder extends Seeder
             ['cscofficer', 'Department', 'Officer', 'department_officer', $csc->id],
             ['cschod', 'Head', 'Computing', 'head_of_department', $csc->id],
             ['cscadviser', 'Course', 'Adviser', 'course_adviser', $csc->id],
+            ['copsofficer', 'College', 'Officer', 'faculty_officer', $cops->id],
+            ['hr', 'HR', 'Officer', 'hr_officer', null],
+            ['hrmanager', 'HR', 'Manager', 'hr_manager', null],
             ['committee', 'Admissions', 'Committee', 'admissions_committee', null],
             ['vc', 'Vice', 'Chancellor', 'management', null],
             ['regclear', 'Registry', 'Clearance', 'clearance_officer', $reg->id],
@@ -76,8 +80,22 @@ class DemoSeeder extends Seeder
         }
 
         $session = $this->academicSetup($persons, $csc, $mts);
+        $this->lecturerAccount($csc);
+        foreach ([['LT1', 'Lecture Theatre 1', 250], ['LT2', 'Lecture Theatre 2', 120], ['CBT1', 'Computer-based test centre', 60]] as [$code, $name, $capacity]) {
+            ExamVenue::create(['code' => $code, 'name' => $name, 'capacity' => $capacity]);
+        }
         $this->admissions($session, $reg, $bur, $med);
         $this->fees($session);
+    }
+
+    /** A sign-in for one demo lecturer, so result entry can be tried. */
+    private function lecturerAccount(OrgUnit $csc): void
+    {
+        $staff = Staff::where('staff_no', 'SP/0001')->first();
+        $staff->update(['institutional_email' => 'lecturer@usims.test', 'appointment_date' => '2015-10-01', 'grade_level' => 'CONUASS 5', 'cadre' => 'Academic', 'position' => 'Senior Lecturer']);
+        $user = User::create(['person_id' => $staff->person_id, 'name' => $staff->person->fullName(), 'email' => 'lecturer@usims.test', 'password' => 'password', 'status' => 'active']);
+        RoleGrant::create(['user_id' => $user->id, 'role_id' => Role::where('code', 'lecturer')->value('id'), 'scope_type' => RoleGrant::SCOPE_ORG_UNIT,
+            'org_unit_id' => $csc->id, 'starts_at' => now(), 'reason' => 'Demo data']);
     }
 
     /** A draft school fees schedule for Bursary to review and submit. Amounts are illustrative only. */

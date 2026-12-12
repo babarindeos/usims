@@ -14,6 +14,7 @@ use App\Modules\Finance\Events\InvoiceSettled;
 use App\Modules\Finance\Events\PaymentSucceeded;
 use App\Modules\Finance\Listeners\FinanceWorkflowListener;
 use App\Modules\Finance\Listeners\NotifyPaymentReceived;
+use App\Modules\Identity\Listeners\RevokeAccessOnStaffExit;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Services\AccessService;
 use App\Modules\Lms\Listeners\QueueMoodleSync;
@@ -29,7 +30,12 @@ use App\Modules\Registry\Events\StudentStatusChanged;
 use App\Modules\Registry\Listeners\ActivateOnRegistration;
 use App\Modules\Registry\Listeners\GrantStudentAccess;
 use App\Modules\Registry\Listeners\MatriculateWhenCleared;
+use App\Modules\Results\Events\ResultAmended;
+use App\Modules\Results\Events\ResultsPublished;
+use App\Modules\Results\Listeners\NotifyResultsPublished;
+use App\Modules\Results\Listeners\ResultsWorkflowListener;
 use App\Modules\Staff\Events\StaffStatusChanged;
+use App\Modules\Staff\Listeners\StaffWorkflowListener;
 use App\Modules\Workflow\Events\WorkflowCompleted;
 use App\Modules\Workflow\Events\WorkflowStageChanged;
 use App\Modules\Workflow\Listeners\NotifyInitiatorOfOutcome;
@@ -44,7 +50,7 @@ use Illuminate\Support\ServiceProvider;
 /** Wires every module: migrations, routes, the scoped permission gate and shared services. */
 class ModuleServiceProvider extends ServiceProvider
 {
-    public const MODULES = ['Identity', 'Institution', 'Audit', 'Workflow', 'Notifications', 'Programmes', 'Staff', 'Curriculum', 'Offerings', 'Admissions', 'Registry', 'Finance', 'Registration', 'Lms'];
+    public const MODULES = ['Identity', 'Institution', 'Audit', 'Workflow', 'Notifications', 'Programmes', 'Staff', 'Curriculum', 'Offerings', 'Admissions', 'Registry', 'Finance', 'Registration', 'Lms', 'Results', 'Exams'];
 
     public function register(): void
     {
@@ -93,6 +99,11 @@ class ModuleServiceProvider extends ServiceProvider
         Event::listen(WorkflowStageChanged::class, RegistrationWorkflowListener::class);
         // Order matters: the student is activated (and provisioned) before enrolments are queued.
         Event::listen(CourseRegistrationApproved::class, ActivateOnRegistration::class);
+        Event::listen(WorkflowStageChanged::class, ResultsWorkflowListener::class);
+        Event::listen(ResultsPublished::class, NotifyResultsPublished::class);
+        Event::listen(ResultAmended::class, NotifyResultsPublished::class);
+        Event::listen(WorkflowStageChanged::class, StaffWorkflowListener::class);
+        Event::listen(StaffStatusChanged::class, RevokeAccessOnStaffExit::class);
         foreach ([CourseRegistrationApproved::class, RegistrationChanged::class, StudentStatusChanged::class, OfferingPublished::class, StaffAssigned::class, StaffAssignmentEnded::class] as $event) {
             Event::listen($event, QueueMoodleSync::class);
         }

@@ -17,6 +17,7 @@ const SUBJECT_PAGES: Record<string, { label: string; path: (uuid: string) => str
   RegistrationChange: { label: 'Review the registration', path: u => `/registrations?change=${u}` },
   ResultSheet: { label: 'Review the result sheet', path: u => `/results/sheets/${u}` },
   ResultAmendment: { label: 'Review the amendment', path: u => `/results/amendments?id=${u}` },
+  GraduationList: { label: 'Review the graduating list', path: u => `/graduation/lists/${u}` },
   StaffEvent: { label: 'Review the employment event', path: u => `/hr/events?id=${u}` },
 }
 

@@ -316,4 +316,12 @@ class RegistrationService
         return CourseRegistrationItem::with(['registration.student.person'])->where('course_offering_id', $offeringId)->where('status', 'registered')
             ->whereHas('registration', fn ($q) => $q->where('status', 'approved'))->get();
     }
+
+    /** Every offering the student is registered on in an approved registration, with its course code, for graduation checks. */
+    public function registeredOfferingsFor(int $studentId): Collection
+    {
+        return CourseRegistrationItem::with('course')->where('status', 'registered')
+            ->whereHas('registration', fn ($q) => $q->where('student_id', $studentId)->where('status', 'approved'))->get()
+            ->map(fn ($i) => ['offering_id' => $i->course_offering_id, 'code' => $i->course->code]);
+    }
 }

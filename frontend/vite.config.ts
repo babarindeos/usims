@@ -14,6 +14,12 @@ export default defineConfig({
       '/auth': 'http://127.0.0.1:8000',
     },
   },
+  build: {
+    rollupOptions: {
+      // Libraries change less often than app code, so a separate chunk stays cached across releases.
+      output: { manualChunks: { vendor: ['react', 'react-dom', 'react-router-dom', '@tanstack/react-query'] } },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

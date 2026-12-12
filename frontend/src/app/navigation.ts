@@ -9,6 +9,8 @@ export const PORTAL_NAV: NavItem[] = [
   { to: '/my-courses', label: 'My courses', section: 'My portal', portalRole: 'student' },
   { to: '/my-exams', label: 'My examinations', section: 'My portal', portalRole: 'student' },
   { to: '/my-results', label: 'My results', section: 'My portal', portalRole: 'student' },
+  { to: '/my-graduation', label: 'My graduation', section: 'My portal', portalRole: 'student' },
+  { to: '/my-alumni', label: 'My alumni record', section: 'My portal', portalRole: 'alumnus' },
   { to: '/notifications', label: 'Notifications', section: 'My portal' },
 ]
 
@@ -51,6 +53,16 @@ export const NAV: NavItem[] = [
   { to: '/my-exams', label: 'My invigilation duties', permission: 'results.enter', section: 'Results and exams' },
   { to: '/results/config', label: 'Results configuration', permission: 'results.configure', section: 'Results and exams' },
 
+  { to: '/graduation', label: 'Graduation candidates', permission: 'graduation.view', section: 'Graduation and alumni' },
+  { to: '/graduation/clearance', label: 'Graduation clearance', permission: 'graduation.clear', section: 'Graduation and alumni' },
+  { to: '/graduation/lists', label: 'Graduating lists', permission: 'graduation.view', section: 'Graduation and alumni' },
+  { to: '/graduation/awards', label: 'Degree awards', permission: 'graduation.view', section: 'Graduation and alumni' },
+  { to: '/alumni', label: 'Alumni', permission: 'alumni.view', section: 'Graduation and alumni' },
+  { to: '/graduation/config', label: 'Graduation configuration', permission: 'graduation.view', section: 'Graduation and alumni' },
+
+  { to: '/insights', label: 'Institution dashboard', permission: 'reports.view', section: 'Reports' },
+  { to: '/reports', label: 'Reports and exports', permission: 'reports.view', section: 'Reports' },
+
   { to: '/students', label: 'Student records', permission: 'students.view', section: 'Records' },
   { to: '/persons', label: 'Person records', permission: 'persons.view', section: 'Records' },
   { to: '/staff', label: 'Staff records', permission: 'staff.view', section: 'Records' },
@@ -59,6 +71,8 @@ export const NAV: NavItem[] = [
   { to: '/users', label: 'Users and access', permission: 'users.view', section: 'Administration' },
   { to: '/roles', label: 'Roles and permissions', permission: 'users.view', section: 'Administration' },
   { to: '/integrations/moodle', label: 'Moodle integration', permission: 'integrations.view', section: 'Administration' },
+  { to: '/system/health', label: 'System health', permission: 'settings.manage', section: 'Administration' },
   { to: '/audit', label: 'Audit trail', permission: 'audit.view', section: 'Administration' },
   { to: '/settings/branding', label: 'Branding', permission: 'settings.manage', section: 'Administration' },
+  { to: '/settings/messages', label: 'Message templates', permission: 'settings.manage', section: 'Administration' },
 ]

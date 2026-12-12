@@ -14,3 +14,5 @@ pull request, passing tests, updated docs and a review before the next starts.
 | M5 Registration and Moodle | 6, 7 | Registration rules and approvals, add/drop, forms; Keycloak SSO; Moodle plugins, account and course sync, enrolments, sync dashboard | Scenarios 5, 7, 8, 9, 10 against a real Moodle |
 | M6 Results and HR | 8, 9 | Exams, assessments, result entry and approval, amendments, GPA/CGPA; staff master and lifecycle | Scenario 11 |
 | M7 Graduation and launch | 10 to 12 | Graduation, alumni, dashboards, exports; load, security and backup testing; manuals | UAT signed off |
+
+Status: M0 to M7 are built (see `PROJECT_PROGRESS.md`). M7 acceptance (UAT sign-off, load test on staging) happens with the institution.

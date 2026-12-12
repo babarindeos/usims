@@ -54,6 +54,7 @@ export function LoginPage() {
           <p className="text-sm text-muted">{branding?.institution_name}</p>
         </div>
         <form onSubmit={submit} className="space-y-4 rounded-lg border border-line bg-surface p-6">
+          {params.get('reset') && <p role="status" className="rounded-md border border-ok/30 bg-ok/5 px-3 py-2 text-sm text-ok">Your password has been changed. Sign in with the new password.</p>}
           {params.get('verified') && <p role="status" className="rounded-md border border-ok/30 bg-ok/5 px-3 py-2 text-sm text-ok">Your email is verified. Sign in to continue your application.</p>}
           {ssoError && <p role="alert" className="rounded-md border border-bad/30 bg-bad/5 px-3 py-2 text-sm text-bad">{SSO_ERRORS[ssoError] ?? SSO_ERRORS.sign_in_failed}</p>}
           {sso.data?.enabled && (
@@ -66,6 +67,7 @@ export function LoginPage() {
           <TextField label="Email" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
           <TextField label="Password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
           <Button type="submit" busy={busy} variant={sso.data?.enabled ? 'secondary' : 'primary'} className="w-full">Sign in</Button>
+          <p className="text-center text-sm"><Link to="/forgot-password" className="text-brand">Forgot your password?</Link></p>
         </form>
         <p className="mt-4 text-center text-sm text-muted">Applying for admission? <Link to="/register" className="font-medium text-brand">Create an applicant account</Link></p>
       </div>

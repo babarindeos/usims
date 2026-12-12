@@ -27,12 +27,12 @@ class WorkflowInstance extends Model implements BelongsToOrgUnit
 
     protected $fillable = [
         'reference', 'workflow_definition_id', 'subject_type', 'subject_id', 'org_unit_id', 'current_stage_id',
-        'status', 'initiated_by', 'due_at', 'completed_at',
+        'status', 'initiated_by', 'due_at', 'reminded_at', 'completed_at',
     ];
 
     protected function casts(): array
     {
-        return ['due_at' => 'datetime', 'completed_at' => 'datetime'];
+        return ['due_at' => 'datetime', 'reminded_at' => 'datetime', 'completed_at' => 'datetime'];
     }
 
     public function owningOrgUnit(): ?OrgUnit

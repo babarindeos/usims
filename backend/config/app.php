@@ -55,6 +55,9 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     // Where the SPA is served; links in emails and redirects after email verification point here.
+    // Optional release label shown on the system health page.
+    'version' => env('APP_VERSION'),
+
     'frontend_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost')),
 
     /*

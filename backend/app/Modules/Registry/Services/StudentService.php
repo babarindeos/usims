@@ -27,6 +27,22 @@ class StudentService
         return $student;
     }
 
+    /** Graduation is not an officer's transition: it happens only when a degree is awarded. */
+    public function graduate(Student $student, string $reason, ?User $by): Student
+    {
+        if (! in_array($student->status, ['active', 'matriculated'], true)) {
+            throw ValidationException::withMessages(['status' => "A {$student->status} student cannot graduate."]);
+        }
+        DB::transaction(function () use ($student, $reason, $by) {
+            $from = $student->status;
+            $student->update(['status' => 'graduated']);
+            $this->record($student, $from, 'graduated', $reason, $by);
+        });
+        StudentStatusChanged::dispatch($student, 'graduated');
+
+        return $student;
+    }
+
     public function record(Student $student, ?string $from, string $to, string $reason, ?User $by, ?string $effectiveOn = null): void
     {
         $student->statusHistory()->create([
